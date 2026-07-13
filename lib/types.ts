@@ -21,6 +21,13 @@ export type EventRegistration = {
     created_at: string;
 };
 
+export type NewsletterSubscriber = {
+    id: string;
+    email: string;
+    source: string;
+    created_at: string;
+};
+
 export type EventRow = {
     id: string;
     title: string;

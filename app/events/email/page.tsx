@@ -22,6 +22,12 @@ export default async function EmailPage() {
                     >
                         Preview template
                     </Link>
+                    <Link
+                        href="/admin/newsletter"
+                        className="text-sm text-(--muted) hover:text-(--foreground) transition-colors"
+                    >
+                        Newsletter →
+                    </Link>
                 </div>
                 <LogoutButton />
             </div>
