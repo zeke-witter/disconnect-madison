@@ -78,7 +78,7 @@ export default async function EmailPreviewPage({
             )}
 
             <p className="text-xs text-(--muted) mt-3">
-                Refresh after editing <code className="font-mono">lib/email-templates.ts</code> to see changes. The <code className="font-mono">{'{{{unsubscribe}}}'}</code> placeholder is replaced by Resend when broadcasting.
+                Refresh after editing <code className="font-mono">lib/email-templates.ts</code> to see changes. The <code className="font-mono">{'{{{RESEND_UNSUBSCRIBE_URL}}}'}</code> placeholder is replaced by Resend when broadcasting.
             </p>
         </div>
     );

@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
     addNewsletterSubscriberAction,
     getNewsletterSubscribersAction,
@@ -15,6 +15,10 @@ function formatDate(dateStr: string) {
     return new Date(dateStr).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
+const DRAFT_KEY = 'disconnect-madison-newsletter-draft';
+
+type Draft = { subject: string; previewText: string; body: string; ctaText: string; ctaUrl: string };
+
 export default function NewsletterComposer({ initialSubscribers }: { initialSubscribers: NewsletterSubscriber[] }) {
     const [subject, setSubject] = useState('');
     const [previewText, setPreviewText] = useState('');
@@ -22,6 +26,7 @@ export default function NewsletterComposer({ initialSubscribers }: { initialSubs
     const [ctaText, setCtaText] = useState('');
     const [ctaUrl, setCtaUrl] = useState('');
     const [testEmail, setTestEmail] = useState('');
+    const [draftHydrated, setDraftHydrated] = useState(false);
 
     const [sendingTest, setSendingTest] = useState(false);
     const [syncing, setSyncing] = useState(false);
@@ -33,6 +38,32 @@ export default function NewsletterComposer({ initialSubscribers }: { initialSubs
     const [subEmail, setSubEmail] = useState('');
     const [subSource, setSubSource] = useState('');
     const [addingSub, setAddingSub] = useState(false);
+
+    // Restore a saved draft once on mount, before autosave starts writing.
+    useEffect(() => {
+        try {
+            const saved = localStorage.getItem(DRAFT_KEY);
+            if (saved) {
+                const draft = JSON.parse(saved) as Partial<Draft>;
+                if (draft.subject) setSubject(draft.subject);
+                if (draft.previewText) setPreviewText(draft.previewText);
+                if (draft.body) setBody(draft.body);
+                if (draft.ctaText) setCtaText(draft.ctaText);
+                if (draft.ctaUrl) setCtaUrl(draft.ctaUrl);
+            }
+        } catch {
+            // Corrupt or inaccessible localStorage — just start blank.
+        } finally {
+            setDraftHydrated(true);
+        }
+    }, []);
+
+    // Autosave after hydration so this never overwrites a saved draft with the initial blank state.
+    useEffect(() => {
+        if (!draftHydrated) return;
+        const draft: Draft = { subject, previewText, body, ctaText, ctaUrl };
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    }, [draftHydrated, subject, previewText, body, ctaText, ctaUrl]);
 
     const preview = useMemo(() => {
         return buildNewsletterEmail({
@@ -94,6 +125,7 @@ export default function NewsletterComposer({ initialSubscribers }: { initialSubs
             const res = await sendNewsletterBroadcastAction(buildFormData());
             setIsError(!res?.success);
             setMessage(res?.message ?? 'Something went wrong.');
+            if (res?.success) localStorage.removeItem(DRAFT_KEY);
         } catch (err) {
             setIsError(true);
             setMessage(err instanceof Error ? err.message : 'Unexpected error sending the broadcast.');
@@ -125,8 +157,21 @@ export default function NewsletterComposer({ initialSubscribers }: { initialSubs
     return (
         <div>
             {message && (
-                <p className={`text-sm mb-4 ${isError ? 'text-(--accent)' : 'text-(--muted)'}`}>{message}</p>
+                <div
+                    role="status"
+                    className={`mb-4 rounded-md border px-4 py-3 text-sm ${
+                        isError
+                            ? 'border-(--accent)/40 bg-(--accent)/10 text-(--accent)'
+                            : 'border-(--accent-muted)/40 bg-(--accent-muted)/10 text-(--foreground)'
+                    }`}
+                >
+                    {message}
+                </div>
             )}
+
+            <p className="text-xs text-(--muted) mb-4">
+                Draft auto-saves to this browser as you type, and clears once you send to the list.
+            </p>
 
             <div className="grid lg:grid-cols-2 gap-8">
                 <div className="space-y-4">

@@ -60,7 +60,7 @@ function renderEmailShell(params: { previewText: string; bodyHtml: string; inclu
     const footerLines = [
         'Disconnect Madison &mdash; <a href="https://disconnectmadison.org" style="color:#767676;text-decoration:underline;">disconnectmadison.org</a>',
         ...(params.includeUnsubscribe
-            ? ['<a href="{{{unsubscribe}}}" style="color:#767676;text-decoration:underline;">Unsubscribe</a>']
+            ? ['<a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#767676;text-decoration:underline;">Unsubscribe</a>']
             : []),
     ];
 
@@ -105,7 +105,7 @@ type NewsletterEmailParams = {
     ctaText?: string;
     ctaUrl?: string;
     /**
-     * Broadcasts get a real, working {{{unsubscribe}}} link (Resend fills it
+     * Broadcasts get a real, working {{{RESEND_UNSUBSCRIBE_URL}}} link (Resend fills it
      * in). Plain test sends via emails.send never resolve that merge tag, so
      * callers sending a test should pass false rather than ship a dead link.
      * Defaults to true (the real-send case).
@@ -117,7 +117,7 @@ type NewsletterEmailParams = {
  * Builds a general-purpose newsletter broadcast email (not tied to an event).
  * bodyMarkdown supports headings, bold/italic, links, and lists (same
  * markdown convention as event descriptions, via the `marked` package).
- * Resend's {{{unsubscribe}}} placeholder is handled by renderEmailShell.
+ * Resend's {{{RESEND_UNSUBSCRIBE_URL}}} placeholder is handled by renderEmailShell.
  */
 export function buildNewsletterEmail(p: NewsletterEmailParams): { subject: string; html: string; text: string } {
     const includeUnsubscribe = p.includeUnsubscribe ?? true;
@@ -147,7 +147,7 @@ export function buildNewsletterEmail(p: NewsletterEmailParams): { subject: strin
         ...(p.ctaText && p.ctaUrl ? [`${p.ctaText}: ${p.ctaUrl}`, ''] : []),
         '---',
         'Disconnect Madison: https://disconnectmadison.org',
-        ...(includeUnsubscribe ? ['Unsubscribe: {{{unsubscribe}}}'] : []),
+        ...(includeUnsubscribe ? ['Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}'] : []),
     ].join('\n');
 
     return { subject: p.subject, html, text };
@@ -202,7 +202,7 @@ export function buildEventAnnouncementEmail(event: {
         '',
         '---',
         "You're receiving this because you signed the Disconnect Madison pledge and opted in to updates.",
-        'Unsubscribe: {{{unsubscribe}}}',
+        'Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}',
     ].join('\n');
 
     const html = `<!DOCTYPE html>
@@ -229,7 +229,7 @@ export function buildEventAnnouncementEmail(event: {
           <hr style="border:none;border-top:1px solid #eee;margin:0 0 20px 0;">
           <p style="font-size:12px;color:#bbb;margin:0;line-height:1.6;">
             You&rsquo;re receiving this because you signed the Disconnect Madison pledge and opted in to updates.
-            <br><a href="{{{unsubscribe}}}" style="color:#bbb;">Unsubscribe</a>
+            <br><a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#bbb;">Unsubscribe</a>
           </p>
         </td></tr>
       </table>
