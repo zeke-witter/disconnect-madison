@@ -11,18 +11,36 @@ export const metadata: Metadata = {
     alternates: { canonical: '/events' },
 };
 
-function formatEventDate(dateStr: string): string {
+const MONTHS = ['January','February','March','April','May','June',
+                'July','August','September','October','November','December'];
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+function parseEventDate(dateStr: string) {
     const [datePart, timePart = ''] = dateStr.split('T');
     const [year, month, day] = datePart.split('-').map(Number);
     const [hour = 0, minute = 0] = timePart.split(':').map(Number);
-    const MONTHS = ['January','February','March','April','May','June',
-                    'July','August','September','October','November','December'];
-    const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+    return { year, month, day, hour, minute };
+}
+
+function formatDatePart({ year, month, day }: { year: number; month: number; day: number }): string {
     const weekday = DAYS[new Date(Date.UTC(year, month - 1, day)).getUTCDay()];
+    return `${weekday}, ${MONTHS[month - 1]} ${day}, ${year}`;
+}
+
+function formatTimePart({ hour, minute }: { hour: number; minute: number }): string {
     const h = hour % 12 || 12;
-    const ampm = hour < 12 ? 'AM' : 'PM';
-    const mm = String(minute).padStart(2, '0');
-    return `${weekday}, ${MONTHS[month - 1]} ${day}, ${year} at ${h}:${mm} ${ampm} CT`;
+    const ampm = hour < 12 ? 'am' : 'pm';
+    return minute === 0 ? `${h}${ampm}` : `${h}:${String(minute).padStart(2, '0')}${ampm}`;
+}
+
+function formatEventDateRange(start: string, end?: string | null): string {
+    const s = parseEventDate(start);
+    if (!end) return `${formatDatePart(s)} at ${formatTimePart(s)} CT`;
+    const e = parseEventDate(end);
+    const sameDay = s.year === e.year && s.month === e.month && s.day === e.day;
+    return sameDay
+        ? `${formatDatePart(s)} at ${formatTimePart(s)} - ${formatTimePart(e)} CT`
+        : `${formatDatePart(s)} at ${formatTimePart(s)} - ${formatDatePart(e)} at ${formatTimePart(e)} CT`;
 }
 
 function EventCard({ event, registeredCount = 0, past = false }: { event: EventRow; registeredCount?: number; past?: boolean }) {
@@ -44,7 +62,7 @@ function EventCard({ event, registeredCount = 0, past = false }: { event: EventR
             )}
             <div className="flex flex-col justify-center p-5 gap-1.5">
                 <h2 className="font-display text-2xl group-hover:text-(--accent) transition-colors">{event.title}</h2>
-                <p className="text-sm text-(--muted)">{formatEventDate(event.date)}</p>
+                <p className="text-sm text-(--muted)">{formatEventDateRange(event.date, event.end_date)}</p>
                 <p className="text-sm text-(--muted)">{event.location_name}{event.location_address ? ` — ${event.location_address}` : ''}</p>
                 {event.description && (
                     <p className="text-sm mt-1 line-clamp-2 text-(--foreground)/80">

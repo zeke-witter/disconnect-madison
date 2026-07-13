@@ -28,7 +28,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/breathe`,                     lastModified: new Date('2026-03-16'), changeFrequency: 'yearly',  priority: 0.5 },
 
     // Events
-    { url: `${baseUrl}/events`,                   lastModified: new Date('2026-05-30'), changeFrequency: 'weekly',  priority: 0.8 },
+    { url: `${baseUrl}/events`,                   lastModified: new Date('2026-07-13'), changeFrequency: 'weekly',  priority: 0.8 },
 
     // Community / info
     { url: `${baseUrl}/about`,                       lastModified: new Date('2026-05-30'), changeFrequency: 'monthly', priority: 0.7 },
