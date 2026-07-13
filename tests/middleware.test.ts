@@ -78,6 +78,6 @@ describe('middleware', () => {
     });
 
     it('config.matcher covers all protected routes', () => {
-        expect(config.matcher).toEqual(['/add-news', '/dev', '/events/add', '/events/email', '/events/email/preview']);
+        expect(config.matcher).toEqual(['/add-news', '/dev', '/events/add', '/events/email', '/events/email/preview', '/admin/newsletter']);
     });
 });

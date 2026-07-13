@@ -1,3 +1,158 @@
+import { marked } from 'marked';
+
+marked.use({ breaks: true, gfm: true });
+
+function escapeHtml(str: string): string {
+    return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+/**
+ * marked() produces plain semantic HTML with no styling. Email clients
+ * generally ignore <style> blocks and external CSS, so brand styling has to
+ * be inlined directly onto each tag.
+ */
+function styleMarkdownHtml(html: string): string {
+    return html
+        .replace(/<h1>/g, '<h1 style="font-size:24px;font-weight:bold;color:#386641;margin:0 0 16px 0;line-height:1.3;">')
+        .replace(/<h2>/g, '<h2 style="font-size:20px;font-weight:bold;color:#386641;margin:24px 0 12px 0;line-height:1.3;">')
+        .replace(/<h3>/g, '<h3 style="font-size:17px;font-weight:bold;color:#386641;margin:20px 0 10px 0;line-height:1.3;">')
+        .replace(/<p>/g, '<p style="font-size:15px;color:#386641;line-height:1.65;margin:0 0 20px 0;">')
+        .replace(/<ul>/g, '<ul style="margin:0 0 20px 0;padding-left:24px;color:#386641;">')
+        .replace(/<ol>/g, '<ol style="margin:0 0 20px 0;padding-left:24px;color:#386641;">')
+        .replace(/<li>/g, '<li style="font-size:15px;line-height:1.65;margin:0 0 8px 0;">')
+        .replace(/<a href="/g, '<a style="color:#386641;font-weight:600;text-decoration:underline;" href="')
+        .replace(/<strong>/g, '<strong style="font-weight:700;">')
+        .replace(/<em>/g, '<em style="font-style:italic;">');
+}
+
+/**
+ * Rough plain-text fallback derived from the rendered markdown HTML (headings
+ * and paragraphs become blank-line-separated blocks, list items become "- "
+ * lines), rather than re-deriving it from the raw markdown source.
+ */
+function htmlToPlainText(html: string): string {
+    return html
+        .replace(/<li[^>]*>/g, '- ')
+        .replace(/<\/li>/g, '\n')
+        .replace(/<(h1|h2|h3|p)[^>]*>/g, '')
+        .replace(/<\/(h1|h2|h3|p)>/g, '\n\n')
+        .replace(/<br\s*\/?>/g, '\n')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&rsquo;/g, "'")
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+}
+
+/**
+ * Shared 600px card layout for on-brand emails (current BRAND.md tokens,
+ * not the pre-brand-overhaul colors baked into the templates below).
+ * Web-safe font stack: custom @font-face fonts don't load reliably in email clients.
+ * The color-scheme/supported-color-schemes metas stop Gmail's mobile app from
+ * auto-darkening the palette and stripping link underlines on its own.
+ */
+function renderEmailShell(params: { previewText: string; bodyHtml: string; includeUnsubscribe: boolean }): string {
+    const footerLines = [
+        'Disconnect Madison &mdash; <a href="https://disconnectmadison.org" style="color:#767676;text-decoration:underline;">disconnectmadison.org</a>',
+        ...(params.includeUnsubscribe
+            ? ['<a href="{{{unsubscribe}}}" style="color:#767676;text-decoration:underline;">Unsubscribe</a>']
+            : []),
+    ];
+
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+</head>
+<body style="margin:0;padding:0;background:#FEF8E8;font-family:Arial,Helvetica,sans-serif;">
+  <span style="display:none;font-size:1px;color:#FEF8E8;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">${escapeHtml(params.previewText)}</span>
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:#FEF8E8;padding:32px 16px;">
+    <tr><td align="center">
+      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;padding:40px;max-width:600px;">
+        <tr><td>
+          <table cellpadding="0" cellspacing="0" style="margin:0 0 16px 0;">
+            <tr>
+              <td style="padding-right:10px;"><img src="https://disconnectmadison.org/brand/elements/leaf_01.png" width="32" height="32" alt="" style="display:block;"></td>
+              <td><p style="font-size:22px;font-weight:bold;color:#386641;margin:0;letter-spacing:0.2px;">Disconnect Madison</p></td>
+            </tr>
+          </table>
+          <hr style="border:none;border-top:3px solid #386641;margin:0 0 28px 0;">
+          ${params.bodyHtml}
+          <hr style="border:none;border-top:1px solid #eee;margin:32px 0 20px 0;">
+          <p style="font-size:12px;color:#767676;margin:0;line-height:1.8;text-align:center;">
+            ${footerLines.join('<br>')}
+          </p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+type NewsletterEmailParams = {
+    subject: string;
+    previewText: string;
+    bodyMarkdown: string;
+    ctaText?: string;
+    ctaUrl?: string;
+    /**
+     * Broadcasts get a real, working {{{unsubscribe}}} link (Resend fills it
+     * in). Plain test sends via emails.send never resolve that merge tag, so
+     * callers sending a test should pass false rather than ship a dead link.
+     * Defaults to true (the real-send case).
+     */
+    includeUnsubscribe?: boolean;
+};
+
+/**
+ * Builds a general-purpose newsletter broadcast email (not tied to an event).
+ * bodyMarkdown supports headings, bold/italic, links, and lists (same
+ * markdown convention as event descriptions, via the `marked` package).
+ * Resend's {{{unsubscribe}}} placeholder is handled by renderEmailShell.
+ */
+export function buildNewsletterEmail(p: NewsletterEmailParams): { subject: string; html: string; text: string } {
+    const includeUnsubscribe = p.includeUnsubscribe ?? true;
+    const parsedHtml = marked.parse(p.bodyMarkdown || '') as string;
+    const bodyContentHtml = styleMarkdownHtml(parsedHtml);
+
+    const ctaBlock = (p.ctaText && p.ctaUrl)
+        ? `<table cellpadding="0" cellspacing="0" style="margin:12px 0 8px 0;">
+            <tr><td align="center" bgcolor="#A7C957" style="border-radius:6px;">
+              <a href="${p.ctaUrl}" style="display:inline-block;padding:14px 32px;font-size:16px;font-weight:bold;color:#386641;text-decoration:none;border-radius:6px;background:#A7C957;">
+                ${escapeHtml(p.ctaText)}
+              </a>
+            </td></tr>
+          </table>`
+        : '';
+
+    const bodyHtml = `${bodyContentHtml}
+          ${ctaBlock}`;
+
+    const html = renderEmailShell({ previewText: p.previewText, bodyHtml, includeUnsubscribe });
+
+    const text = [
+        'Disconnect Madison',
+        '',
+        htmlToPlainText(parsedHtml),
+        '',
+        ...(p.ctaText && p.ctaUrl ? [`${p.ctaText}: ${p.ctaUrl}`, ''] : []),
+        '---',
+        'Disconnect Madison: https://disconnectmadison.org',
+        ...(includeUnsubscribe ? ['Unsubscribe: {{{unsubscribe}}}'] : []),
+    ].join('\n');
+
+    return { subject: p.subject, html, text };
+}
+
 function formatDate(dateStr: string): string {
     const [datePart, timePart = ''] = dateStr.split('T');
     const [year, month, day] = datePart.split('-').map(Number);

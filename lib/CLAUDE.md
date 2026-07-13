@@ -30,11 +30,14 @@ All server actions. Top of file has `'use server'`. Direct imports from this fil
 **Contact:**
 - `submitContactAction(initialState, formData)` — validates fields, sends email to `CONTACT_EMAIL` env var via Resend with sender as reply-to.
 
-**Planned (not yet implemented):**
-- `createEvent`, `updateEvent`, `deleteEvent` — event CRUD (admin auth required)
-- `registerForEvent` — public registration, handles capacity + waitlist
-- `cancelRegistration` — token-based cancellation, promotes waitlisted registrant
-- `sendNewsletterBroadcast` — sends approved email draft via Resend Broadcasts API
+**Event registration:**
+- `registerForEventAction`, `cancelRegistrationAction`, `promoteFromWaitlist` — public registration flow, handles capacity + waitlist, token-based cancellation
+
+**Newsletter (non-event broadcasts):**
+- `addNewsletterSubscriberAction(formData)` — admin only, adds a manually-collected address (e.g. a paper sign-up sheet) to the `newsletter_subscribers` table and the Resend audience
+- `getNewsletterSubscribersAction()` — admin only, lists all manual subscribers
+- `reconcileNewsletterAudienceAction()` — admin only, syncs the Resend audience against the union of confirmed+opted-in pledges and `newsletter_subscribers`; removes contacts in neither source, backfills missing ones
+- `sendNewsletterTestAction(formData)` / `sendNewsletterBroadcastAction(formData)` — build via `buildNewsletterEmail()` and send a single test or broadcast to the full list, same shape as the event-email test/send actions above
 
 ---
 
@@ -114,7 +117,8 @@ import { questions, getLevel, results } from '@/lib/quiz';
 | `NEXT_PUBLIC_SUPABASE_URL` | Both | `lib/supabase-auth.ts`, `middleware.ts`, `lib/supabase-browser.ts` | Safe to expose |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Both | `lib/supabase-auth.ts`, `middleware.ts`, `lib/supabase-browser.ts` | Safe to expose |
 | `RESEND_API_KEY` | Server | `lib/actions.ts` | Never expose |
-| `RESEND_AUDIENCE_ID` | Server | `lib/actions.ts` (planned) | Newsletter audience |
+| `RESEND_AUDIENCE_ID` | Server | `lib/actions.ts` | Newsletter audience |
+| `TEST_EMAIL` | Server | `lib/actions.ts` | Optional default address for test-email actions; falls back to `zeke@disconnectmadison.org` |
 | `CONTACT_EMAIL` | Server | `lib/actions.ts` | Where contact form goes |
 | `NEXT_PUBLIC_BASE_URL` | Both | `lib/actions.ts` | Used to build verify URLs. `http://localhost:3000` locally |
 | `VERCEL_URL` | Server | `lib/actions.ts` | Auto-set by Vercel; fallback for base URL |
@@ -140,4 +144,6 @@ function buildVerificationEmail(pledgeAction: string, verifyUrl: string): string
 }
 ```
 
-For the newsletter broadcast (planned), use `lib/email-templates.ts` (to be created) with `buildNewsletterEmail({ subject, previewText, bodyHtml })`. Include Resend's `{{{unsubscribe}}}` placeholder in the footer.
+`lib/email-templates.ts` also has `buildNewsletterEmail({ subject, previewText, bodyMarkdown, ctaText?, ctaUrl? })` for one-off newsletter broadcasts (not tied to an event). `bodyMarkdown` is parsed with the same `marked` convention as event descriptions (headings, bold/italic, links, lists), then styled with inline brand colors since email clients ignore `<style>` blocks and external CSS (see `styleMarkdownHtml()`). It shares a `renderEmailShell()` helper with the current brand tokens (forest/lime/cream from `BRAND.md`, not the older colors baked into the event/verification templates). Include Resend's `{{{unsubscribe}}}` placeholder in the footer (handled by the shell).
+
+To compose, test, and send a newsletter: go to `/admin/newsletter` (admin auth required, protected via `middleware.ts`), fill in subject/preview text/body, click "Sync audience" once to make sure the Resend list matches Supabase, "Send test" to check it in a real inbox first, then "Send to list" to broadcast. The compose form is stateless — nothing is saved as a draft, unlike the event-email flow below.

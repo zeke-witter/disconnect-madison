@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ─── Hoisted mocks (must run before vi.mock factories) ───────────────────────
 
-const { mockBuilder, mockResendSend, mockGetUser } = vi.hoisted(() => {
+const { mockBuilder, mockResendSend, mockResendContactsCreate, mockResendContactsList, mockGetUser } = vi.hoisted(() => {
     // Chainable Supabase query builder.
     // All methods return `b` itself so chains work.
     // insert() and limit() are terminal and return Promises.
@@ -23,10 +23,12 @@ const { mockBuilder, mockResendSend, mockGetUser } = vi.hoisted(() => {
     );
 
     const mockResendSend = vi.fn().mockResolvedValue({ data: {}, error: null });
+    const mockResendContactsCreate = vi.fn().mockResolvedValue({ data: {}, error: null });
+    const mockResendContactsList = vi.fn().mockResolvedValue({ data: { data: [] }, error: null });
 
     const mockGetUser = vi.fn().mockResolvedValue({ data: { user: null } });
 
-    return { mockBuilder: b, mockResendSend, mockGetUser };
+    return { mockBuilder: b, mockResendSend, mockResendContactsCreate, mockResendContactsList, mockGetUser };
 });
 
 // ─── Module mocks ─────────────────────────────────────────────────────────────
@@ -37,6 +39,7 @@ vi.mock('resend', () => ({
     // Must be a regular function (not arrow) so `new Resend()` works
     Resend: function (this: any) {
         this.emails = { send: mockResendSend };
+        this.contacts = { create: mockResendContactsCreate, list: mockResendContactsList, remove: vi.fn().mockResolvedValue({ data: {}, error: null }) };
     },
 }));
 
@@ -57,6 +60,7 @@ import {
     getPledgesAction,
     addNewsArticleAction,
     getNewsArticlesAction,
+    reconcileNewsletterAudienceAction,
 } from '@/lib/actions';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -150,6 +154,12 @@ describe('submitPledgeAction', () => {
             expect.objectContaining({ to: 'user@example.com' }),
         );
     });
+
+    it('does not add the contact to the Resend audience before confirmation', async () => {
+        const fd = makeFormData({ ...VALID_PLEDGE_FIELDS, newsletter_opt_in: 'true' });
+        await submitPledgeAction({}, fd);
+        expect(mockResendContactsCreate).not.toHaveBeenCalled();
+    });
 });
 
 // ─── submitContactAction ──────────────────────────────────────────────────────
@@ -212,6 +222,32 @@ describe('verifyPledgeAction', () => {
             success: true,
             message: 'Your pledge has been confirmed. Thank you for disconnecting!',
         });
+    });
+
+    it('adds the contact to the Resend audience once confirmed, only if opted in', async () => {
+        mockBuilder.then.mockImplementationOnce(
+            (resolve: (val: unknown) => void) =>
+                Promise.resolve({
+                    data: [{ id: 'pledge-1', pledge_action: 'reduce_screen_time', email: 'user@example.com', newsletter_opt_in: true }],
+                    error: null,
+                }).then(resolve),
+        );
+        await verifyPledgeAction('valid-token-uuid');
+        expect(mockResendContactsCreate).toHaveBeenCalledWith(
+            expect.objectContaining({ email: 'user@example.com', unsubscribed: false }),
+        );
+    });
+
+    it('does not add the contact when newsletter_opt_in is false', async () => {
+        mockBuilder.then.mockImplementationOnce(
+            (resolve: (val: unknown) => void) =>
+                Promise.resolve({
+                    data: [{ id: 'pledge-1', pledge_action: 'reduce_screen_time', email: 'user@example.com', newsletter_opt_in: false }],
+                    error: null,
+                }).then(resolve),
+        );
+        await verifyPledgeAction('valid-token-uuid');
+        expect(mockResendContactsCreate).not.toHaveBeenCalled();
     });
 });
 
@@ -308,5 +344,23 @@ describe('getNewsArticlesAction', () => {
         mockBuilder.limit.mockResolvedValueOnce({ data: null, error: { message: 'DB error' } });
         const result = await getNewsArticlesAction();
         expect(result).toEqual([]);
+    });
+});
+
+// ─── reconcileNewsletterAudienceAction ─────────────────────────────────────────
+
+describe('reconcileNewsletterAudienceAction', () => {
+    it('returns a graceful failure instead of rejecting when Resend throws', async () => {
+        mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'admin-1' } } });
+        mockResendContactsList.mockRejectedValueOnce(new Error('This API key is restricted to only send emails'));
+        const result = await reconcileNewsletterAudienceAction();
+        expect(result.success).toBe(false);
+        expect(result.message).toContain('restricted to only send emails');
+    });
+
+    it('returns success with counts on the happy path', async () => {
+        mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'admin-1' } } });
+        const result = await reconcileNewsletterAudienceAction();
+        expect(result).toEqual({ success: true, message: 'Removed 0, added 0.', removed: 0, added: 0 });
     });
 });

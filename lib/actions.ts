@@ -4,8 +4,8 @@ import { revalidatePath, unstable_noStore as noStore } from 'next/cache';
 import { Resend } from 'resend';
 import { supabase } from '@/lib/supabase';
 import { createServerAuthClient } from '@/lib/supabase-auth';
-import type { EventRow, EmailDraft, EventRegistration } from '@/lib/types';
-import { buildEventAnnouncementEmail, buildRegistrationEmail, buildWaitlistPromotionEmail } from '@/lib/email-templates';
+import type { EventRow, EmailDraft, EventRegistration, NewsletterSubscriber } from '@/lib/types';
+import { buildEventAnnouncementEmail, buildRegistrationEmail, buildWaitlistPromotionEmail, buildNewsletterEmail } from '@/lib/email-templates';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -81,17 +81,9 @@ export async function submitPledgeAction(initialState: any, formData: FormData) 
         return { success: false, message: 'Something went wrong. Please try again.' };
     }
 
-    if (newsletterOptIn && process.env.RESEND_AUDIENCE_ID) {
-        try {
-            await resend.contacts.create({
-                audienceId: process.env.RESEND_AUDIENCE_ID,
-                email,
-                unsubscribed: false,
-            });
-        } catch (err) {
-            console.warn('Failed to add contact to Resend audience (non-fatal):', err);
-        }
-    }
+    // Contact is added to the Resend audience only once the pledge is confirmed
+    // (see verifyPledgeAction) so the newsletter list doesn't fill up with
+    // unconfirmed/unverified addresses.
 
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
         ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
@@ -425,7 +417,19 @@ export async function verifyPledgeAction(token: string) {
         return { success: false, message: 'This link is invalid or your pledge has already been confirmed.' };
     }
 
-    const confirmed = data[0] as { pledge_action: string };
+    const confirmed = data[0] as { pledge_action: string; email: string; newsletter_opt_in: boolean };
+
+    if (confirmed.newsletter_opt_in && process.env.RESEND_AUDIENCE_ID) {
+        try {
+            await resend.contacts.create({
+                audienceId: process.env.RESEND_AUDIENCE_ID,
+                email: confirmed.email,
+                unsubscribed: false,
+            });
+        } catch (err) {
+            console.warn('Failed to add contact to Resend audience (non-fatal):', err);
+        }
+    }
 
     return { success: true, message: 'Your pledge has been confirmed. Thank you for disconnecting!', pledgeAction: confirmed.pledge_action };
 }
@@ -853,6 +857,232 @@ export async function sendTestEmailAction(formData: FormData) {
     }
 
     return { success: true, message: `Sent to ${testEmail}.` };
+}
+
+// ---------------------------------------------------------------------------
+// Newsletter (non-event broadcasts)
+// ---------------------------------------------------------------------------
+
+/**
+ * Admin: add a manually-collected email address (e.g. an in-person/paper
+ * sign-up sheet) to the newsletter list. Distinct from pledges, which come
+ * through the pledge form and its own confirmation flow.
+ */
+export async function addNewsletterSubscriberAction(formData: FormData) {
+    const authClient = await createServerAuthClient();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) return { success: false, message: 'Unauthorized.' };
+
+    const email = (formData.get('email') as string | null)?.trim().toLowerCase();
+    const source = (formData.get('source') as string | null)?.trim();
+
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return { success: false, message: 'Please enter a valid email address.' };
+    }
+    if (!source) {
+        return { success: false, message: 'Please describe where this address came from.' };
+    }
+
+    const { error } = await supabase
+        .from('newsletter_subscribers')
+        .insert({ email, source });
+
+    if (error) {
+        if (error.code === '23505') {
+            return { success: false, message: 'That address is already on the list.' };
+        }
+        console.error('addNewsletterSubscriberAction error:', error);
+        return { success: false, message: 'Failed to add subscriber.' };
+    }
+
+    if (process.env.RESEND_AUDIENCE_ID) {
+        try {
+            await resend.contacts.create({
+                audienceId: process.env.RESEND_AUDIENCE_ID,
+                email,
+                unsubscribed: false,
+            });
+        } catch (err) {
+            console.warn('Failed to add contact to Resend audience (non-fatal):', err);
+        }
+    }
+
+    revalidatePath('/admin/newsletter');
+    return { success: true, message: `Added ${email}.` };
+}
+
+/**
+ * Admin: list all manually-added newsletter subscribers, newest first.
+ */
+export async function getNewsletterSubscribersAction(): Promise<NewsletterSubscriber[]> {
+    const authClient = await createServerAuthClient();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) return [];
+
+    const { data, error } = await supabase
+        .from('newsletter_subscribers')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+    if (error) {
+        console.error('getNewsletterSubscribersAction error:', error);
+        return [];
+    }
+
+    return data as NewsletterSubscriber[];
+}
+
+/**
+ * Admin: reconcile the Resend audience against the two sources of truth
+ * (confirmed + opted-in pledges, and manually-added newsletter_subscribers).
+ * Removes contacts in neither source (e.g. leftover unconfirmed pledges from
+ * before contacts were only added on confirmation) and backfills any missing.
+ */
+export async function reconcileNewsletterAudienceAction() {
+    const authClient = await createServerAuthClient();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) return { success: false, message: 'Unauthorized.' };
+
+    const audienceId = process.env.RESEND_AUDIENCE_ID;
+    if (!audienceId) return { success: false, message: 'RESEND_AUDIENCE_ID is not configured.' };
+
+    try {
+        const [{ data: pledgeRows, error: pledgeError }, { data: subscriberRows, error: subscriberError }] = await Promise.all([
+            supabase.from('pledges').select('email').eq('confirmed', true).eq('newsletter_opt_in', true),
+            supabase.from('newsletter_subscribers').select('email'),
+        ]);
+
+        if (pledgeError || subscriberError) {
+            console.error('reconcileNewsletterAudienceAction fetch error:', pledgeError ?? subscriberError);
+            return { success: false, message: 'Failed to load subscriber sources.' };
+        }
+
+        const desired = new Set([
+            ...(pledgeRows ?? []).map(r => (r.email as string).toLowerCase()),
+            ...(subscriberRows ?? []).map(r => (r.email as string).toLowerCase()),
+        ]);
+
+        const { data: contactsPage, error: listError } = await resend.contacts.list({ audienceId });
+        if (listError || !contactsPage) {
+            console.error('reconcileNewsletterAudienceAction list error:', listError);
+            return { success: false, message: `Failed to load Resend audience: ${listError?.message ?? 'unknown error'}` };
+        }
+
+        const currentEmails = new Set(contactsPage.data.map(c => c.email.toLowerCase()));
+
+        let removed = 0;
+        let added = 0;
+
+        for (const email of currentEmails) {
+            if (!desired.has(email)) {
+                const { error: removeError } = await resend.contacts.remove({ audienceId, email });
+                if (!removeError) removed++;
+            }
+        }
+
+        for (const email of desired) {
+            if (!currentEmails.has(email)) {
+                const { error: createError } = await resend.contacts.create({ audienceId, email, unsubscribed: false });
+                if (!createError) added++;
+            }
+        }
+
+        return { success: true, message: `Removed ${removed}, added ${added}.`, removed, added };
+    } catch (err) {
+        console.error('reconcileNewsletterAudienceAction unexpected error:', err);
+        const detail = err instanceof Error ? err.message : 'Unknown error.';
+        return { success: false, message: `Failed to sync audience: ${detail}` };
+    }
+}
+
+/**
+ * Admin: send a test of the newsletter template to a single address.
+ */
+export async function sendNewsletterTestAction(formData: FormData) {
+    const authClient = await createServerAuthClient();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) return { success: false, message: 'Unauthorized.' };
+
+    const subject = (formData.get('subject') as string | null)?.trim();
+    const previewText = (formData.get('previewText') as string | null)?.trim() ?? '';
+    const body = (formData.get('body') as string | null) ?? '';
+    const ctaText = (formData.get('ctaText') as string | null)?.trim() || undefined;
+    const ctaUrl = (formData.get('ctaUrl') as string | null)?.trim() || undefined;
+
+    if (!subject || !body.trim()) {
+        return { success: false, message: 'Subject and body are required.' };
+    }
+
+    const { html, text } = buildNewsletterEmail({ subject, previewText, bodyMarkdown: body, ctaText, ctaUrl, includeUnsubscribe: false });
+
+    const testEmail = (formData.get('testEmail') as string | null)?.trim() || process.env.TEST_EMAIL || 'zeke@disconnectmadison.org';
+
+    try {
+        const { error: emailError } = await resend.emails.send({
+            from: 'Disconnect Madison <hello@disconnectmadison.org>',
+            to: testEmail,
+            subject: `[TEST] ${subject}`,
+            html,
+            text,
+        });
+
+        if (emailError) {
+            console.error('sendNewsletterTestAction error:', emailError);
+            return { success: false, message: `Failed to send test email: ${emailError.message}` };
+        }
+
+        return { success: true, message: `Sent to ${testEmail}.` };
+    } catch (err) {
+        console.error('sendNewsletterTestAction unexpected error:', err);
+        const detail = err instanceof Error ? err.message : 'Unknown error.';
+        return { success: false, message: `Failed to send test email: ${detail}` };
+    }
+}
+
+/**
+ * Admin: broadcast the newsletter to the full Resend audience. Irreversible.
+ */
+export async function sendNewsletterBroadcastAction(formData: FormData) {
+    const authClient = await createServerAuthClient();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) return { success: false, message: 'Unauthorized.' };
+
+    const audienceId = process.env.RESEND_AUDIENCE_ID;
+    if (!audienceId) return { success: false, message: 'RESEND_AUDIENCE_ID is not configured.' };
+
+    const subject = (formData.get('subject') as string | null)?.trim();
+    const previewText = (formData.get('previewText') as string | null)?.trim() ?? '';
+    const body = (formData.get('body') as string | null) ?? '';
+    const ctaText = (formData.get('ctaText') as string | null)?.trim() || undefined;
+    const ctaUrl = (formData.get('ctaUrl') as string | null)?.trim() || undefined;
+
+    if (!subject || !body.trim()) {
+        return { success: false, message: 'Subject and body are required.' };
+    }
+
+    const { html, text } = buildNewsletterEmail({ subject, previewText, bodyMarkdown: body, ctaText, ctaUrl, includeUnsubscribe: true });
+
+    try {
+        const { data: broadcast, error: broadcastError } = await resend.broadcasts.create({
+            audienceId,
+            from: 'Disconnect Madison <hello@disconnectmadison.org>',
+            subject,
+            html,
+            text,
+            send: true,
+        } as Parameters<typeof resend.broadcasts.create>[0]);
+
+        if (broadcastError || !broadcast) {
+            console.error('Resend broadcast error:', broadcastError);
+            return { success: false, message: `Failed to send broadcast via Resend: ${broadcastError?.message ?? 'unknown error'}` };
+        }
+
+        return { success: true, message: 'Sent to the list.' };
+    } catch (err) {
+        console.error('sendNewsletterBroadcastAction unexpected error:', err);
+        const detail = err instanceof Error ? err.message : 'Unknown error.';
+        return { success: false, message: `Failed to send broadcast: ${detail}` };
+    }
 }
 
 // ---------------------------------------------------------------------------
