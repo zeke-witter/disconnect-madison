@@ -962,13 +962,17 @@ export async function reconcileNewsletterAudienceAction() {
             ...(subscriberRows ?? []).map(r => (r.email as string).toLowerCase()),
         ]);
 
-        const { data: contactsPage, error: listError } = await resend.contacts.list({ audienceId });
-        if (listError || !contactsPage) {
-            console.error('reconcileNewsletterAudienceAction list error:', listError);
-            return { success: false, message: `Failed to load Resend audience: ${listError?.message ?? 'unknown error'}` };
-        }
-
-        const currentEmails = new Set(contactsPage.data.map(c => c.email.toLowerCase()));
+        const currentEmails = new Set<string>();
+        let after: string | undefined;
+        do {
+            const { data: contactsPage, error: listError } = await resend.contacts.list({ audienceId, ...(after ? { after } : {}) });
+            if (listError || !contactsPage) {
+                console.error('reconcileNewsletterAudienceAction list error:', listError);
+                return { success: false, message: `Failed to load Resend audience: ${listError?.message ?? 'unknown error'}` };
+            }
+            for (const c of contactsPage.data) currentEmails.add(c.email.toLowerCase());
+            after = contactsPage.has_more ? contactsPage.data[contactsPage.data.length - 1]?.id : undefined;
+        } while (after);
 
         let removed = 0;
         let added = 0;
