@@ -11,14 +11,14 @@ Install browsers: `npx playwright install`
 
 | File | Covers |
 |---|---|
-| `navigation.spec.ts` | Nav links, mobile hamburger menu, footer links |
+| `navigation.spec.ts` | A handful of routes (`/`, `/about`, `/learn`, `/sources`, `/pledge`, `/contact`) load without an HTTP error, plus 3 specific nav links (`/learn`, `/pledge`, `/about`) navigate correctly. No hamburger-menu or footer-link tests exist yet. |
 | `forms.spec.ts` | Pledge form submission, contact form, validation |
-| `auth.spec.ts` | Login flow, protected route redirects |
+| `auth.spec.ts` | `/add-news` redirects to `/login` when unauthenticated; `/login` renders email/password fields and a sign-in button. No test exercises an actual sign-in flow yet. |
 | `quiz.spec.ts` | Quiz progression, scoring, result display |
 
 ## Running E2E Tests
 
-E2E tests run against a live dev server. Start the dev server first (`npm run dev`) or configure Playwright's `webServer` option in `playwright.config.ts` to auto-start it.
+E2E tests run against a live dev server. `playwright.config.ts` already configures `webServer` to auto-start `npm run dev` (reusing an already-running server outside CI) — you don't need to start it manually.
 
 ## Notes
 

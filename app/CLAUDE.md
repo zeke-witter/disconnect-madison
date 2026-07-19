@@ -13,7 +13,7 @@ app/
       page.tsx          → /learn/kids
 ```
 
-**`layout.tsx`** wraps child routes. The root `app/layout.tsx` provides the global shell: fonts, `<NavigationWrapper>`, `<main>`, and `<Footer>`.
+**`layout.tsx`** wraps child routes. The root `app/layout.tsx` provides the global shell: fonts, `<AppShell>` (fetches pledge counts itself via `getPledgesAction()` and passes them in), `<main>`, and `<Footer>`.
 
 **`layout.tsx` in sub-routes** is used only for metadata (title, description, canonical). It does not add visual structure. Example: `app/pledge/layout.tsx`.
 
@@ -28,7 +28,7 @@ Server Actions live in `lib/actions.ts` with `'use server'`. They are called fro
 
 ## Root Layout Details (`app/layout.tsx`)
 
-- `export const dynamic = 'force-dynamic'` disables static caching globally (required for live pledge counts in nav)
+- `export const dynamic = 'force-dynamic'` disables static caching globally (required for live pledge counts in `AppShell`)
 - Fonts: the three brand faces via `next/font/local` (see BRAND.md) — Built Titling → `--font-display`, Raleway (variable) → `--font-body`, Sue Ellen Francisco → `--font-accent`. Body defaults to `--font-body`.
 - Light-only theme: no dark mode, no theme-init script, no `data-theme` toggle (all removed in the brand overhaul).
 - Main content area: `<main id="main-content">` with horizontal padding at `px-4 sm:px-8 lg:px-16`
@@ -37,8 +37,9 @@ Server Actions live in `lib/actions.ts` with `'use server'`. They are called fro
 
 `middleware.ts` guards specific routes by checking Supabase session. Unauthenticated requests redirect to `/login`.
 
-Currently protected: `/add-news`, `/dev`
-Planned: `/admin/*` (when admin section is built)
+Protected (see the `matcher` array in `middleware.ts`): `/add-news`, `/dev`, `/events/add`, `/events/email`, `/events/email/preview`, `/admin/newsletter`.
+
+**Not protected**, despite living under `/admin/` or `/events/`: `/admin/events` (just `redirect()`s to `/events/add`, which is itself protected) and `app/admin/layout.tsx` (a bare passthrough with no auth check of its own — protection for anything under `/admin/*` comes entirely from the middleware matcher, not the layout).
 
 **Pattern for adding a protected route:** add its path to the `matcher` array in `middleware.ts`.
 
@@ -117,18 +118,25 @@ Links with `target="_blank"` and `href` starting with `http` (not `disconnectmad
 | `/` | Server | PledgeCounter, Hero, KidsCallout, NewsCarousel |
 | `/about` | Server | Founder story |
 | `/add-news` | Client | Admin-only, auth-gated |
+| `/admin/events` | Server | Legacy route, just `redirect()`s to `/events/add` |
+| `/admin/newsletter` | Server (mixed) | Newsletter compose/test/broadcast (`NewsletterComposer`, client), auth-gated |
 | `/before-you-go` | Server | Guide for deactivating/deleting |
 | `/breathe` | Server (mixed) | Breathing + grounding exercises, client subcomponents |
 | `/contact` | Client | Contact form, Turnstile |
-| `/dev` | Client | Dev/staging pledge + article manager, auth-gated |
+| `/dev` | Client | Dev/staging pledge, article, and event-registration manager, auth-gated |
 | `/donate` | Client | Give Lively widget + PayPal |
-| `/faq` | Server | Accordion Q&A |
-| `/faq` | Server | Headless UI Accordion |
+| `/events` | Server | Public event list (upcoming/past) |
+| `/events/[id]` | Server (mixed) | Public event detail; `RegisterForm` (client) when registration is required |
+| `/events/add` | Server (mixed) | Admin event editor (`EventsManager`, client), auth-gated |
+| `/events/cancel` | Server | Token-based self-service registration cancellation |
+| `/events/email` | Server (mixed) | View/edit/send/delete announcement drafts (`EmailManager`/`DraftEditor`, client), auth-gated |
+| `/events/email/preview` | Server (mixed) | Preview/test-send the base announcement template for any published event, auth-gated |
+| `/faq` | Server | Accordion Q&A, Headless UI |
 | `/grow` | Server | Flyer downloads, donation link |
 | `/grow/flyer-locations` | Server | Map of flyer placement spots |
 | `/help-yourself` | Server | Practical guide with accordion |
-| `/internship-2026` | Server (mixed) | Tanisha Pathan profile + sticker carousel |
-| `/learn` | Server | Research overview hub |
+| `/internship-2026` | Server (mixed) | Tanisha Pathan profile, social template carousel, sticker carousel |
+| `/learn` | Server (mixed) | Research overview hub, `LearnGrid` (client): filterable card grid + modal |
 | `/learn/attention` | Server | Attention & focus research |
 | `/learn/body-image` | Server | Body image research |
 | `/learn/dependency` | Server (mixed) | Device dependency, BrainDrainChart |
@@ -136,8 +144,10 @@ Links with `target="_blank"` and `href` starting with `http` (not `disconnectmad
 | `/learn/ecological-impact` | Server | Data center environmental costs |
 | `/learn/kids` | Server (mixed) | Kids/teens research, Recharts |
 | `/learn/sleep` | Server | Sleep disruption research |
+| `/links` | Server | Link-in-bio style page (noindex) |
 | `/login` | Client | Admin login |
 | `/news` | Server | News article archive |
+| `/parents` | Server | Guide for parents |
 | `/pledge` | Client | Pledge form |
 | `/quiz` | Client | Self-reflection quiz |
 | `/sources` | Server | Academic citations |

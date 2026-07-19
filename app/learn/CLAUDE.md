@@ -2,7 +2,7 @@
 
 ## Structure
 
-`/learn` is a multi-page research section. The hub page (`page.tsx`) gives an overview of all topics and links out to sub-pages.
+`/learn` is a multi-page research section. The hub page (`page.tsx`) renders `LearnGrid` (`app/components/LearnGrid.tsx`, client component): a filterable card grid with a modal per topic, one of which can embed a chart. It links out to the full sub-pages below.
 
 ```
 learn/
@@ -48,7 +48,7 @@ If adding a new chart to a learn page, follow this same pattern. Do not import R
 
 ## Content Conventions
 
-- All pages are Server Components (except chart wrappers)
+- All pages are Server Components (except chart wrappers and the `/learn` hub's `LearnGrid`)
 - No `layout.tsx` in sub-routes (metadata is exported directly from `page.tsx`)
 - Research claims should link to `/sources` where possible
 - Tone: research-driven but accessible, non-judgmental
@@ -63,6 +63,6 @@ If adding a new chart to a learn page, follow this same pattern. Do not import R
 
 **`BrainDrainChart.tsx`** — Chart illustrating cognitive load or phone presence effects. Uses Recharts.
 
-## `/learn/ecological-impact`
+## `DistractedDrivingChart.tsx`
 
-Contains `DistractedDrivingChart.tsx` — note this is in `app/components/` not in the learn subfolder. Check the import path when editing.
+Lives in `app/components/` (see `app/components/CLAUDE.md`), not in this folder. It isn't used on `/learn/ecological-impact` — it's rendered inside `LearnGrid`'s card-detail modal on the `/learn` hub page itself.

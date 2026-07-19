@@ -1,7 +1,7 @@
 # Disconnect Society — Project Brief
 
 ## What It Is
-Disconnect Society is a grassroots community project based in Madison, WI that encourages people to intentionally reduce or eliminate their use of algorithm-driven social media. It is not a business, nonprofit (yet), political organization, or product. It is a voluntary, self-directed civic experiment operated by one person with no budget, no staff, and no investors.
+Disconnect Society is a grassroots community project based in Madison, WI that encourages people to intentionally reduce or eliminate their use of algorithm-driven social media. It is a registered 501(c)(3) nonprofit, not a business, political organization, or product. It is a self-directed civic experiment operated by one person with no meaningful budget, no staff, and no investors.
 
 ## The Website (disconnectsociety.org)
 The site is a Next.js application built and maintained by the founder. It does not use cookies or track visitors. Key pages:
@@ -39,7 +39,7 @@ The site is a Next.js application built and maintained by the founder. It does n
 ## Current State (as of Feb 2026)
 - ~63 pledges (40 reduce, 17 step away, 6 quit for good)
 - One flyer design available (general purpose PDF)
-- No formal nonprofit status
+- Registered 501(c)(3) nonprofit
 - No partnerships yet
 - The social media addiction trial (Meta et al.) is actively in the news, creating a favorable environment for the project's message
 
@@ -95,8 +95,7 @@ app/
   login/page.tsx                    # Admin login (client)
   dev/page.tsx                      # Dev/staging: pledge and news article manager
   components/
-    Navigation.tsx                  # Header nav with mobile hamburger menu (client)
-    NavigationWrapper.tsx           # Fetches pledge counts for nav display (server)
+    AppShell.tsx                    # Top bar + collapsible sidebar/rail nav + mobile drawer (client); layout.tsx fetches pledge counts itself and passes them in
     Footer.tsx                      # Footer with Pages / Resources / Contact columns
     Hero.tsx                        # Homepage hero section with CTA
     PledgeCounter.tsx               # Live pledge stats (server)
@@ -112,7 +111,7 @@ lib/
   supabase.ts                       # Server-side Supabase client (secret key)
   supabase-auth.ts                  # Supabase SSR auth client for Server Components
   supabase-browser.ts               # Supabase browser client (public key)
-middleware.ts                       # Redirects unauthenticated /add-news to /login
+middleware.ts                       # Redirects unauthenticated visitors to /login; see matcher for the full protected-route list
 public/
   flyers/                           # Flyer PDFs (color and -bw black-and-white variants)
   not-business-cards/               # Small hand-out card PDFs

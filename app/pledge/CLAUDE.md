@@ -62,7 +62,7 @@ Two layers:
 
 ## Newsletter Opt-In
 
-`newsletter_opt_in` is stored in the `pledges` DB row at submission time. It is not yet wired to Resend Audiences — that connection is part of the email list feature plan. When implemented, the opt-in subscription should happen at verification time (after the pledge is confirmed), not at form submission.
+`newsletter_opt_in` is stored in the `pledges` DB row at submission time, but the Resend Audience subscription itself happens at verification time, not submission: `verifyPledgeAction` (`lib/actions.ts`) adds the email to the Resend audience via `resend.contacts.create()` only if `newsletter_opt_in` is true on the now-confirmed row (and `RESEND_AUDIENCE_ID` is configured). This avoids filling the newsletter list with unconfirmed/unverified addresses.
 
 ## Verification Page (`/verify`)
 

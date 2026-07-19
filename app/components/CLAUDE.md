@@ -6,16 +6,13 @@ All components here are shared across multiple pages. Page-specific components (
 
 ### Navigation & Layout
 
-**`NavigationWrapper.tsx`** — Server Component
-- Fetches total pledge count via `getPledgesAction()`, passes it to `Navigation`
-- Used in root layout. This is why the root layout sets `force-dynamic`.
-
-**`Navigation.tsx`** — Client Component (`'use client'`)
-- Props: `totalPledges?: number`
-- Hamburger menu for mobile, horizontal link list for desktop (`lg:` breakpoint)
-- Pledge count shown inline on desktop only
-- Nav links: Learn, Now what?, About, Help us grow, Donate (amber button), Pledge Today (emerald button)
-- **When adding a route to the nav**, edit both the desktop `<ul>` and the mobile dropdown `<ul>`.
+**`AppShell.tsx`** — Client Component (`'use client'`)
+- Props: `totalPledges?: number`, `children`. `app/layout.tsx` fetches the count itself via `getPledgesAction()` and passes it in (this is why the root layout sets `force-dynamic`) — there's no separate wrapper component.
+- Nav model is a `GROUPS` array (`learn`, `act`, `events`, `about`), each with an icon (`GroupIcon`) and a flat list of sub-links; edit `GROUPS` to add/move routes rather than hand-editing markup.
+- Desktop (`lg:` and up): a collapsible left sidebar (`aside`), togglable between a full 64-wide nav and a 16-wide icon-only "rail" (`renderRailNav()` vs `renderFullNav()`), state held in local `rail` state.
+- Mobile (below `lg:`): a hamburger button opens a full-screen drawer (`fixed inset-0 z-50`) with the same `GROUPS` data.
+- Top bar shows the `inverted` `Logo` variant and the live pledge count (when `totalPledges` is provided).
+- **When adding a route to the nav**, add it to `GROUPS` (both the rail icon set via `GroupIcon` if it's a new top-level group, and the `items` array if it's a sub-link).
 
 **`Footer.tsx`** — Server Component
 - 4-column grid: Brand description, Pages, Resources, Get in touch
@@ -31,7 +28,7 @@ All components here are shared across multiple pages. Page-specific components (
 **`PledgeCounter.tsx`** — Server Component
 - Calls `getPledgesAction()` directly (no props)
 - Displays 3 counts: reduce / step away / quit for good
-- Uses `font-display` for numbers, `text-(--primary-color)` for reduce count, `text-(--primary-accent)` for quit count
+- Uses `font-display` for numbers, `text-(--accent-muted)` for reduce count, `text-(--accent-emotional)` for quit count
 
 **`NewsCarousel.tsx`** — Server Component
 - Calls `getNewsArticlesAction()` (returns up to 10 articles)
@@ -83,7 +80,7 @@ All components here are shared across multiple pages. Page-specific components (
 **`Logo.tsx`** — Server Component
 - Props: `variant` (`primary | secondary | wordmark | icon | mono | inverted`), `height`, `alt`, `bare`, `priority`
 - Renders the matching pre-colored SVG from `public/brand/logos/` via `next/image`; enforces clear-space via a padding wrapper (`bare` opts out)
-- Pick the variant by background: forest variants on cream, `inverted` (cream) on forest. Used: `inverted` in `Navigation`, `primary` in `Footer`. See BRAND.md.
+- Pick the variant by background: forest variants on cream, `inverted` (cream) on forest. Used: `inverted` in `AppShell`'s top bar, `primary` in `Footer`. See BRAND.md.
 
 **`TiltWrapper.tsx`** — Client Component (`'use client'`)
 - Props: `children: React.ReactNode`, `className?: string`
@@ -98,8 +95,16 @@ All components here are shared across multiple pages. Page-specific components (
 - Used on admin pages
 
 **`DistractedDrivingChart.tsx`**
-- Chart component used on a learn page
-- Check the file for import details if working in `/learn`
+- Small bar chart (NHTSA teen-driver distracted-driving stats), rendered inside `LearnGrid.tsx`'s card-detail modal (dynamically imported, `ssr: false`), not directly on any `/learn/*` sub-page
+- Static brand-color constants (light-only theme; Recharts needs literal hex values, not CSS custom properties), no runtime color-reading effect
+
+**`Doodle.tsx`** — Server Component
+- Props: `src: string` (filename under `public/brand/elements/`), `className: string`
+- Decorative, `aria-hidden`, `xl:` and up only — small hand-drawn accent images scattered around page layouts
+
+**`LearnGrid.tsx`** — Client Component (`'use client'`)
+- Renders the `/learn` hub as a filterable, interactive card grid (category filter buttons + a Headless UI `Dialog` modal per card) rather than a plain static list
+- Card detail modal can embed a chart (e.g. `DistractedDrivingChart`, dynamically imported)
 
 ## Styling Notes
 

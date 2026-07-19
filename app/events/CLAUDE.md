@@ -1,12 +1,25 @@
-# app/events/ — Public Events Pages
+# app/events/ — Public Events Pages + Admin Event/Email Flows
 
 ## Routes
 
 ```
 events/
-  page.tsx          → /events            (public event list)
+  page.tsx              → /events               (public event list)
   [id]/
-    page.tsx        → /events/:id        (public event detail)
+    page.tsx            → /events/:id           (public event detail)
+    RegisterForm.tsx     — registration form (client), rendered when registration_required
+  cancel/
+    page.tsx             → /events/cancel        (token-based self-service cancellation)
+  add/
+    page.tsx             → /events/add           (admin editor, auth-gated)
+    EventsManager.tsx     — create/edit/delete/publish + "Message registrants" (client)
+  email/
+    page.tsx             → /events/email         (admin: view/edit/send/delete announcement drafts, auth-gated)
+    EmailManager.tsx      — drafts list (client)
+    DraftEditor.tsx       — subject/preview-text/markdown-body/CTA editor with live preview (client)
+    preview/
+      page.tsx           → /events/email/preview (admin: preview/test-send the base template for any event, auth-gated)
+      SendTestEmailForm.tsx — test-send form (client)
 ```
 
 ## Data Source

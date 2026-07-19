@@ -23,7 +23,7 @@ breathe/
 ## Components
 
 **`BreathingExerciseClient.tsx`** — Client Component
-- Props: `exercises: Exercise[]` (from `exercises.ts`)
+- Props: `exercises: ExerciseConfig[]` (from `exercises.ts`)
 - Animated breathing guide (inhale/hold/exhale cycle)
 - Users can select from multiple breathing patterns
 

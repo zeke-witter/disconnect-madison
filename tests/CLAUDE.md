@@ -25,5 +25,5 @@ Run: `npm test`
 ## Key Assertions to Cover
 
 - `getLevel(score)`: verify boundary values (7→low, 8→medium, 17→medium, 18→high)
-- `submitPledgeAction`: honeypot triggers fake success, invalid email rejected, invalid pledge type rejected
+- `submitPledgeAction`: honeypot triggers fake success, missing/invalid email rejected, unique-constraint conflict handled, happy path, audience not added before confirmation (no test currently covers an invalid pledge type)
 - Middleware: unprotected routes pass through, protected routes redirect when no session
