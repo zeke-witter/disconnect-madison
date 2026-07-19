@@ -2,7 +2,7 @@
 
 ## Overview
 
-10-question self-reflection quiz that scores the user's relationship with social media. No account required. Nothing stored — entirely client-side.
+10-question self-reflection quiz that scores the user's relationship with social media. No account required. Nothing sent to the server — progress is cached client-side only, in `sessionStorage` (see Page Behavior below).
 
 `page.tsx` is a Client Component (`'use client'`) since it manages question progression and score state.
 
@@ -51,7 +51,7 @@ Each level maps to `{ title, body, links[] }` in `lib/quiz.ts`:
 - Back button to revisit previous answers
 - Score calculated on final submission
 - Result screen shows level title, body text, and relevant CTA links
-- No state is persisted — refreshing resets the quiz
+- Progress (current question, answers, selection, results) is saved to `sessionStorage` on every change and restored on mount, so a refresh doesn't lose your place. Restore happens in a `useEffect` (not a lazy `useState` initializer) specifically to avoid a hydration mismatch, since `sessionStorage` isn't available during SSR. Closing the tab or opening in a new tab still starts fresh (`sessionStorage` is per-tab).
 
 ## Adding or Changing Questions
 

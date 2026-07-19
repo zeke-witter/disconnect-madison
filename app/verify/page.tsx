@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { verifyPledgeAction } from '@/lib/actions';
 import BadgeShare from '@/app/components/BadgeShare';
 import ReferralQuestion from '@/app/components/ReferralQuestion';
@@ -83,13 +84,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ t
                 </>
             )}
 
-            <a
+            <Link
                 id="button-back-home"
                 href="/"
                 className="mt-10 mb-8 text-sm text-(--muted) hover:text-(--foreground) transition-colors"
             >
                 &larr; Back to home
-            </a>
+            </Link>
         </div>
     );
 }

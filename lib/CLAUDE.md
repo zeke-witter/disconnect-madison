@@ -32,6 +32,17 @@ All server actions. Top of file has `'use server'`. Direct imports from this fil
 
 **Event registration:**
 - `registerForEventAction`, `cancelRegistrationAction`, `promoteFromWaitlist` — public registration flow, handles capacity + waitlist, token-based cancellation
+- `getEventRegistrantsAction(eventId)` — admin only, active (non-cancelled) registrants for one event, for previewing recipients before messaging them
+- `sendEventRegistrantEmailAction(prevState, formData)` — admin only, sends a one-off message (e.g. a cancellation notice) to every active registrant of a single event, individually via `resend.emails.send` (not a Resend broadcast, since registrants aren't necessarily in the newsletter audience). Always bcc's `zeke@disconnectmadison.org` a copy of each send. Uses `buildEventRegistrantEmail()`, which has no unsubscribe link since registrants didn't opt into marketing. UI: the "Message registrants" button in `app/events/add/EventsManager.tsx`.
+
+**Event email drafts (announcements to the full newsletter/pledge list):**
+- `getEmailDraftsAction()` — admin only, all drafts newest first
+- `updateEmailDraftAction(formData)` — admin only, saves edits (subject, preview text, markdown body, CTA text/URL) to a draft and re-renders `body_html` via `buildNewsletterEmail()`. Editing UI: `app/events/email/DraftEditor.tsx`, reached via "Edit"/"View" on `/events/email`.
+- `sendEventDraftTestAction(formData)` — admin only, sends a test of a draft's current (possibly unsaved) content to one address, mirrors `sendNewsletterTestAction`
+- `sendEmailDraftAction(formData)` — admin only, rebuilds html/text fresh from the draft's stored fields and broadcasts via `resend.broadcasts.create` to the full `RESEND_AUDIENCE_ID` list; marks the draft `sent`
+- `deleteEmailDraftAction(formData)` — admin only, deletes a draft
+- There is currently no way to create a new draft from scratch — the per-event "Draft email" auto-create button was removed. `/events/email` (via `EmailManager.tsx`) can only view, edit, test-send, broadcast-send, or delete existing drafts.
+- Draft rows live in the `email_drafts` table: `id, subject, preview_text, body_markdown, cta_text, cta_url, body_html, event_id, event_title, status ('draft'|'sent'), created_at, sent_at`. See `supabase/email_drafts_editable_fields.sql`.
 
 **Newsletter (non-event broadcasts):**
 - `addNewsletterSubscriberAction(formData)` — admin only, adds a manually-collected address (e.g. a paper sign-up sheet) to the `newsletter_subscribers` table and the Resend audience
@@ -146,4 +157,6 @@ function buildVerificationEmail(pledgeAction: string, verifyUrl: string): string
 
 `lib/email-templates.ts` also has `buildNewsletterEmail({ subject, previewText, bodyMarkdown, ctaText?, ctaUrl? })` for one-off newsletter broadcasts (not tied to an event). `bodyMarkdown` is parsed with the same `marked` convention as event descriptions (headings, bold/italic, links, lists), then styled with inline brand colors since email clients ignore `<style>` blocks and external CSS (see `styleMarkdownHtml()`). It shares a `renderEmailShell()` helper with the current brand tokens (forest/lime/cream from `BRAND.md`, not the older colors baked into the event/verification templates). Include Resend's `{{{unsubscribe}}}` placeholder in the footer (handled by the shell).
 
-To compose, test, and send a newsletter: go to `/admin/newsletter` (admin auth required, protected via `middleware.ts`), fill in subject/preview text/body, click "Sync audience" once to make sure the Resend list matches Supabase, "Send test" to check it in a real inbox first, then "Send to list" to broadcast. The compose form is stateless — nothing is saved as a draft, unlike the event-email flow below.
+To compose, test, and send a newsletter: go to `/admin/newsletter` (admin auth required, protected via `middleware.ts`), fill in subject/preview text/body, click "Sync audience" once to make sure the Resend list matches Supabase, "Send test" to check it in a real inbox first, then "Send to list" to broadcast. The compose form is stateless — nothing is saved as a draft, unlike the event-email drafts above.
+
+`buildEventAnnouncementEmail(event, baseUrl)` is a separate, older template (pre-brand-overhaul colors, not `renderEmailShell()`) used only by `sendTestEmailAction` and the `/events/email/preview` "Preview template" page — a way to preview/test-send what an event announcement *would* look like for any published event, independent of the draft system above. Its description rendering parses the event's markdown properly via `marked.parse()` + a local `styleEventDescriptionHtml()` (not a strip-and-truncate regex), so headings/bold/lists render correctly.

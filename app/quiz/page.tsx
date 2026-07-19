@@ -18,11 +18,17 @@ export default function Page() {
         if (!saved) return
         try {
             const data = JSON.parse(saved)
+            // Restoring via useState's lazy initializer instead would make the
+            // client's first hydration render diverge from the server-rendered
+            // HTML (sessionStorage isn't available during SSR), which is the
+            // hydration mismatch this effect is written to avoid.
+            /* eslint-disable react-hooks/set-state-in-effect */
             setCurrentIndex(data.currentIndex ?? 0)
             setAnswers(data.answers ?? [])
             setSelectedValue(data.selectedValue ?? null)
             setShowResults(data.showResults ?? false)
             setFinalScore(data.finalScore ?? 0)
+            /* eslint-enable react-hooks/set-state-in-effect */
         } catch {
             sessionStorage.removeItem('quiz-progress')
         }

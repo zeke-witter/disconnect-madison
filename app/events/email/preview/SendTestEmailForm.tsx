@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { sendTestEmailAction } from '@/lib/actions';
 
-export default function SendTestEmailForm({ eventId, eventTitle }: { eventId: string; eventTitle: string }) {
+export default function SendTestEmailForm({ eventId }: { eventId: string }) {
     const [sending, setSending] = useState(false);
     const [result, setResult] = useState('');
     const [isError, setIsError] = useState(false);

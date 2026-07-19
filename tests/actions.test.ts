@@ -7,7 +7,7 @@ const { mockBuilder, mockResendSend, mockResendContactsCreate, mockResendContact
     // All methods return `b` itself so chains work.
     // insert() and limit() are terminal and return Promises.
     // b is also thenable so that `await b.eq(...)` resolves correctly.
-    const b: any = {};
+    const b: Record<string, ReturnType<typeof vi.fn>> = {};
     b.from   = vi.fn().mockReturnValue(b);
     b.select = vi.fn().mockReturnValue(b);
     b.update = vi.fn().mockReturnValue(b);
@@ -35,9 +35,18 @@ const { mockBuilder, mockResendSend, mockResendContactsCreate, mockResendContact
 
 vi.mock('@/lib/supabase', () => ({ supabase: mockBuilder }));
 
+type MockResend = {
+    emails: { send: typeof mockResendSend };
+    contacts: {
+        create: typeof mockResendContactsCreate;
+        list: typeof mockResendContactsList;
+        remove: ReturnType<typeof vi.fn>;
+    };
+};
+
 vi.mock('resend', () => ({
     // Must be a regular function (not arrow) so `new Resend()` works
-    Resend: function (this: any) {
+    Resend: function (this: MockResend) {
         this.emails = { send: mockResendSend };
         this.contacts = { create: mockResendContactsCreate, list: mockResendContactsList, remove: vi.fn().mockResolvedValue({ data: {}, error: null }) };
     },

@@ -45,10 +45,14 @@ The list page splits events into "Upcoming" and "Past" sections by comparing eac
 
 The `EventCard` component (defined inline in `page.tsx`) strips markdown from the description for the preview snippet using a simple regex. Do not parse the full description for card display — just strip symbols and truncate.
 
-## Phase 2 (Not Yet Built)
+## Registration (Built)
 
-The event detail page has a placeholder registration section (`#register`) that appears when `event.registration_required` is true. Phase 2 will replace this with the real registration form from `app/events/cancel/` and `event_registrations` DB table.
+When `event.registration_required` is true, the detail page renders the real `RegisterForm` component (`app/events/[id]/RegisterForm.tsx`), backed by `registerForEventAction` and the `event_registrations` table (name, email, guest_count, waitlisted, cancelled, cancellation_token). Handles capacity + waitlist automatically; `promoteFromWaitlist` bumps the next waitlisted registrant when a confirmed spot opens up. `app/events/cancel/page.tsx` handles token-based self-service cancellation (`cancelRegistrationAction`).
+
+Admins can preview the registrant list and email everyone still registered (e.g. a cancellation notice) via "Message registrants" in the admin editor below — see `getEventRegistrantsAction` / `sendEventRegistrantEmailAction` in `lib/CLAUDE.md`.
 
 ## Admin Editor
 
-Admin-side editing lives at `/admin/events` (see `app/admin/events/`).
+The real admin editor lives at `/events/add` (`app/events/add/EventsManager.tsx`), protected via `middleware.ts`. It handles create/edit/delete/publish, the "Message registrants" flow, and links out to `/events/email` (view/edit/send announcement drafts, see `lib/CLAUDE.md`) and `/events/email/preview` (preview/test-send the base announcement template for any published event).
+
+`/admin/events` is a legacy route that now just `redirect()`s to `/events/add` (`app/admin/events/page.tsx`). Its `EventsManager.tsx` was an orphaned near-duplicate of `app/events/add/EventsManager.tsx`, no longer imported by anything since `page.tsx` redirects before ever rendering it; it's been deleted.

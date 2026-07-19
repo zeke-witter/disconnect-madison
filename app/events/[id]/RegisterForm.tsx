@@ -24,7 +24,7 @@ export default function RegisterForm({ eventId }: { eventId: string }) {
     return (
         <div id="register" className="mt-12 p-6 rounded-lg border border-(--accent-muted)/40 bg-(--accent-muted)/5">
             <h2 className="font-display text-3xl mb-1">Register</h2>
-            <p className="text-sm text-(--muted) mb-6">You'll receive a confirmation email with a cancellation link.</p>
+            <p className="text-sm text-(--muted) mb-6">You&apos;ll receive a confirmation email with a cancellation link.</p>
             <form action={formAction} className="space-y-4">
                 <input type="hidden" name="event_id" value={eventId} />
                 {/* Honeypot */}

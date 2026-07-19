@@ -5,7 +5,7 @@ import { Resend } from 'resend';
 import { supabase } from '@/lib/supabase';
 import { createServerAuthClient } from '@/lib/supabase-auth';
 import type { EventRow, EmailDraft, EventRegistration, NewsletterSubscriber } from '@/lib/types';
-import { buildEventAnnouncementEmail, buildRegistrationEmail, buildWaitlistPromotionEmail, buildNewsletterEmail, buildEventRegistrantEmail, formatEventDateForEmail } from '@/lib/email-templates';
+import { buildEventAnnouncementEmail, buildRegistrationEmail, buildWaitlistPromotionEmail, buildNewsletterEmail, buildEventRegistrantEmail } from '@/lib/email-templates';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -34,7 +34,7 @@ function decodeHtmlEntities(str: string): string {
  * so the user can re-submit without hitting a unique constraint. The optional
  * `newsletter_opt_in` field is stored as-is for future use.
  */
-export async function submitPledgeAction(initialState: any, formData: FormData) {
+export async function submitPledgeAction(initialState: unknown, formData: FormData) {
     // Honeypot check — bots fill hidden fields, real users don't
     const honeypot = formData.get('website') as string;
     if (honeypot) {
@@ -156,7 +156,7 @@ function buildVerificationEmail(pledgeAction: string, verifyUrl: string): string
  * or not a matching pledge was found (to avoid leaking whether an address is in
  * the database).
  */
-export async function resendVerificationAction(prevState: any, formData: FormData) {
+export async function resendVerificationAction(prevState: unknown, formData: FormData) {
     const email = formData.get('email') as string;
 
     if (!email) {
@@ -197,7 +197,7 @@ export async function resendVerificationAction(prevState: any, formData: FormDat
  * news_articles table. Fails if the fetch errors or no og:image is found.
  * Revalidates the home page cache after a successful insert.
  */
-export async function addNewsArticleAction(initialState: any, formData: FormData) {
+export async function addNewsArticleAction(initialState: unknown, formData: FormData) {
     const authClient = await createServerAuthClient();
     const { data: { user } } = await authClient.auth.getUser();
     if (!user) {
@@ -317,7 +317,7 @@ export async function getNewsArticlesAction() {
  * the message to CONTACT_EMAIL via Resend with the sender's address set as
  * reply-to.
  */
-export async function submitContactAction(initialState: any, formData: FormData) {
+export async function submitContactAction(initialState: unknown, formData: FormData) {
     const name = formData.get('name') as string;
     const email = formData.get('email') as string;
     const message = formData.get('message') as string;
@@ -631,7 +631,7 @@ export async function getAllEventsAction(): Promise<EventRow[]> {
  * Otherwise a new row is inserted. Requires an authenticated session.
  * All times are stored as-entered (Central Time assumed by convention).
  */
-export async function saveEventAction(prevState: any, formData: FormData) {
+export async function saveEventAction(prevState: unknown, formData: FormData) {
     const authClient = await createServerAuthClient();
     const { data: { user } } = await authClient.auth.getUser();
     if (!user) return { success: false, message: 'Unauthorized.' };
@@ -697,69 +697,6 @@ export async function deleteEventAction(formData: FormData) {
 // ---------------------------------------------------------------------------
 // Email drafts / newsletter broadcasts
 // ---------------------------------------------------------------------------
-
-/**
- * Admin: create an email draft for a published event.
- * Seeds subject / preview text / markdown body / CTA from the event data
- * (same shape as the newsletter composer, via buildNewsletterEmail) so the
- * draft can be revised in the editor before sending.
- */
-export async function createEventEmailDraftAction(eventId: string) {
-    const authClient = await createServerAuthClient();
-    const { data: { user } } = await authClient.auth.getUser();
-    if (!user) return { success: false, message: 'Unauthorized.' };
-
-    const { data: event, error: eventError } = await supabase
-        .from('events')
-        .select('*')
-        .eq('id', eventId)
-        .single();
-
-    if (eventError || !event) {
-        return { success: false, message: 'Event not found.' };
-    }
-
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
-        ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
-
-    const subject = `New event: ${event.title}`;
-    const previewText = subject;
-    const locationStr = event.location_address
-        ? `${event.location_name}, ${event.location_address}`
-        : event.location_name;
-    const bodyMarkdown = [
-        `**${formatEventDateForEmail(event.date)}**`,
-        locationStr,
-        '',
-        event.description ?? '',
-    ].join('\n');
-    const ctaText = 'View event details';
-    const ctaUrl = `${baseUrl}/events/${event.id}`;
-
-    const { html } = buildNewsletterEmail({ subject, previewText, bodyMarkdown, ctaText, ctaUrl, includeUnsubscribe: true });
-
-    const { error } = await supabase
-        .from('email_drafts')
-        .insert({
-            subject,
-            preview_text: previewText,
-            body_markdown: bodyMarkdown,
-            cta_text: ctaText,
-            cta_url: ctaUrl,
-            body_html: html,
-            event_id: eventId,
-            event_title: event.title,
-            status: 'draft',
-        });
-
-    if (error) {
-        console.error('createEventEmailDraftAction error:', error);
-        return { success: false, message: 'Failed to create draft.' };
-    }
-
-    revalidatePath('/events/email');
-    return { success: true, message: 'Email draft created.' };
-}
 
 /**
  * Admin: save edits to a draft's content before it's sent.
@@ -1202,7 +1139,7 @@ export async function sendNewsletterBroadcastAction(formData: FormData) {
 // Event registration
 // ---------------------------------------------------------------------------
 
-export async function registerForEventAction(prevState: any, formData: FormData) {
+export async function registerForEventAction(prevState: unknown, formData: FormData) {
     if (formData.get('website')) return { success: true, waitlisted: false };
 
     const eventId = formData.get('event_id') as string;
@@ -1397,7 +1334,7 @@ export async function getEventRegistrantsAction(eventId: string) {
  * rather than a Resend broadcast, since registrants aren't necessarily in the
  * newsletter audience.
  */
-export async function sendEventRegistrantEmailAction(prevState: any, formData: FormData) {
+export async function sendEventRegistrantEmailAction(prevState: unknown, formData: FormData) {
     const authClient = await createServerAuthClient();
     const { data: { user } } = await authClient.auth.getUser();
     if (!user) return { success: false, message: 'Unauthorized.' };
@@ -1430,7 +1367,7 @@ export async function sendEventRegistrantEmailAction(prevState: any, formData: F
     });
 
     await Promise.all(registrants.map(r =>
-        resend.emails.send({ from: 'Disconnect Madison <hello@disconnectmadison.org>', to: r.email, subject: emailSubject, html, text })
+        resend.emails.send({ from: 'Disconnect Madison <hello@disconnectmadison.org>', to: r.email, bcc: 'zeke@disconnectmadison.org', subject: emailSubject, html, text })
     ));
 
     return { success: true, message: `Sent to ${registrants.length} registrant${registrants.length > 1 ? 's' : ''}.` };

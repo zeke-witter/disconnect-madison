@@ -3,7 +3,7 @@
 import { useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { marked } from 'marked';
-import { getAllEventsAction, saveEventAction, deleteEventAction, createEventEmailDraftAction, getEventRegistrantsAction, sendEventRegistrantEmailAction } from '@/lib/actions';
+import { getAllEventsAction, saveEventAction, deleteEventAction, getEventRegistrantsAction, sendEventRegistrantEmailAction } from '@/lib/actions';
 import { createBrowserClient } from '@/lib/supabase-browser';
 import type { EventRow } from '@/lib/types';
 
@@ -50,8 +50,6 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState('');
     const [successMsg, setSuccessMsg] = useState('');
-    const [draftingEmailFor, setDraftingEmailFor] = useState<string | null>(null);
-    const [draftResult, setDraftResult] = useState<{ id: string; success: boolean; message: string } | null>(null);
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState('');
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -66,7 +64,7 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
     const [msgError, setMsgError] = useState('');
     const [msgSuccess, setMsgSuccess] = useState('');
 
-    const set = (field: string, value: any) =>
+    const set = <K extends keyof typeof EMPTY_FORM>(field: K, value: typeof EMPTY_FORM[K]) =>
         setForm(prev => ({ ...prev, [field]: value }));
 
     async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -161,15 +159,6 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
         setMode('list');
     }
 
-    async function handleDraftEmail(eventId: string) {
-        setDraftingEmailFor(eventId);
-        setDraftResult(null);
-        const result = await createEventEmailDraftAction(eventId);
-        setDraftingEmailFor(null);
-        setDraftResult({ id: eventId, success: result?.success ?? false, message: result?.message ?? 'Something went wrong.' });
-        setTimeout(() => setDraftResult(null), 6000);
-    }
-
     async function openMessage(event: EventRow) {
         setMessagingEvent(event);
         setRegistrants([]);
@@ -231,15 +220,6 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
                     </div>
                 </div>
 
-                {draftResult && (
-                    <p className={`text-sm mb-4 ${draftResult.success ? 'text-(--muted)' : 'text-(--accent)'}`}>
-                        {draftResult.message}
-                        {draftResult.success && (
-                            <> — <Link href="/events/email" className="underline">View drafts</Link></>
-                        )}
-                    </p>
-                )}
-
                 {events.length === 0 ? (
                     <p className="text-(--muted)">No events yet. Create your first one.</p>
                 ) : (
@@ -253,15 +233,6 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
                                 <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${event.published ? 'bg-(--cta-bg)/25 text-(--accent)' : 'bg-(--accent-muted)/20 text-(--muted)'}`}>
                                     {event.published ? 'Published' : 'Draft'}
                                 </span>
-                                {event.published && (
-                                    <button
-                                        onClick={() => handleDraftEmail(event.id)}
-                                        disabled={draftingEmailFor === event.id}
-                                        className="shrink-0 text-sm text-(--muted) hover:text-(--muted) transition-colors disabled:opacity-50"
-                                    >
-                                        {draftingEmailFor === event.id ? 'Drafting...' : 'Draft email'}
-                                    </button>
-                                )}
                                 {event.registration_required && (
                                     <button
                                         onClick={() => openMessage(event)}

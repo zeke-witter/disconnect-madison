@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useId } from 'react';
 import {
     AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip,
     ReferenceLine, ResponsiveContainer,
@@ -19,26 +19,13 @@ const data = [
     { year: 2023, pct: 40 },
 ];
 
-interface Colors {
-    accent: string;
-    muted: string;
-    gridLine: string;
-    tooltipBg: string;
-    tooltipFg: string;
-}
-
-function readColors(): Colors {
-    const s = getComputedStyle(document.documentElement);
-    const get = (v: string) => s.getPropertyValue(v).trim();
-    const muted = get('--accent-muted') || '#6A994E';
-    return {
-        accent: get('--accent') || '#386641',
-        muted,
-        gridLine: muted + '40',
-        tooltipBg: get('--nav-background') || '#386641',
-        tooltipFg: get('--on-forest') || '#FEF8E8',
-    };
-}
+// Static brand tokens (light-only theme, see BRAND.md) — Recharts needs
+// literal color values, not CSS custom properties, so these are inlined
+// rather than read from globals.css at runtime.
+const colors = {
+    accent: '#386641', muted: '#6A994E',
+    gridLine: '#6A994E40', tooltipBg: '#386641', tooltipFg: '#FEF8E8',
+};
 
 // Inline SVG label for the 2012 reference line
 function RefLabel({ viewBox, fill }: { viewBox?: { x: number; y: number }; fill: string }) {
@@ -53,18 +40,6 @@ function RefLabel({ viewBox, fill }: { viewBox?: { x: number; y: number }; fill:
 
 export default function TeenDepressionChart() {
     const gradientId = useId();
-    const [colors, setColors] = useState<Colors>({
-        accent: '#386641', muted: '#6A994E',
-        gridLine: '#6A994E40', tooltipBg: '#386641', tooltipFg: '#FEF8E8',
-    });
-
-    useEffect(() => {
-        setColors(readColors());
-        const mq = window.matchMedia('(prefers-color-scheme: dark)');
-        const handler = () => setColors(readColors());
-        mq.addEventListener('change', handler);
-        return () => mq.removeEventListener('change', handler);
-    }, []);
 
     return (
         <ResponsiveContainer width="100%" height={320}>

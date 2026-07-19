@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useActionState } from 'react';
+import Link from 'next/link';
 import { submitPledgeAction, resendVerificationAction } from '@/lib/actions';
 import { Field, Input, Label, Radio, RadioGroup, Button, Checkbox } from '@headlessui/react'
 
@@ -54,13 +55,13 @@ export default function Page() {
                     </p>
                 )}
 
-                <a
+                <Link
                     id="button-back-home"
                     href="/"
                     className="mt-6 inline-block rounded-md bg-cta px-6 py-3 font-display text-2xl font-bold text-on-cta transition-colors hover:bg-cta-hover"
                 >
                     Back to home
-                </a>
+                </Link>
             </div>
         );
     }

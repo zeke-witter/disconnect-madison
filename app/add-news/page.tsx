@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { addNewsArticleAction } from '@/lib/actions';
+import type { NewsArticleActionState } from '@/lib/types';
 import { Field, Input, Label, Button } from '@headlessui/react';
 
 function SubmitButton({ label }: { label: string }) {
@@ -18,7 +19,7 @@ function SubmitButton({ label }: { label: string }) {
     );
 }
 
-const initialState = {
+const initialState: NewsArticleActionState = {
     message: '',
     success: false,
 };
@@ -36,13 +37,13 @@ export default function Page() {
                         name="url"
                         type="url"
                         required
-                        defaultValue={(state as any)?.url ?? ''}
+                        defaultValue={state.url ?? ''}
                         placeholder="https://..."
                         className="block w-full rounded-md border border-(--accent-muted) bg-transparent px-3 py-2"
                     />
                 </Field>
 
-                {(state as any)?.needsManual && (
+                {state.needsManual && (
                     <>
                         <p className="text-sm text-(--muted)">{state.message}</p>
                         <Field>
@@ -51,7 +52,7 @@ export default function Page() {
                                 name="manualTitle"
                                 type="text"
                                 required
-                                defaultValue={(state as any)?.title ?? ''}
+                                defaultValue={state.title ?? ''}
                                 className="block w-full rounded-md border border-(--accent-muted) bg-transparent px-3 py-2"
                             />
                         </Field>
@@ -68,9 +69,9 @@ export default function Page() {
                     </>
                 )}
 
-                <SubmitButton label={(state as any)?.needsManual ? 'Add manually' : 'Add article'} />
+                <SubmitButton label={state.needsManual ? 'Add manually' : 'Add article'} />
 
-                {state?.message && !(state as any)?.needsManual && (
+                {state.message && !state.needsManual && (
                     <p style={{ color: state.success ? 'green' : 'red' }}>
                         {state.message}
                     </p>

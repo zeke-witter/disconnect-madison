@@ -49,7 +49,7 @@ export default async function CancelRegistrationPage({ searchParams }: Props) {
     return (
         <div className="max-w-md mx-auto py-20 font-body">
             <h1 className="font-display text-4xl mb-4">Cancel registration</h1>
-            <p className="text-(--muted) mb-2 text-sm">You're about to cancel:</p>
+            <p className="text-(--muted) mb-2 text-sm">You&apos;re about to cancel:</p>
 
             {reg.event_title && (
                 <p className="font-semibold text-lg mb-1">{reg.event_title}</p>

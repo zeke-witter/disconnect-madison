@@ -1,6 +1,5 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import {
     BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
 } from 'recharts';
@@ -17,43 +16,15 @@ const data = [
     { platform: 'Reddit', pct: 14 },
 ];
 
-interface Colors {
-    accent: string;
-    fg: string;
-    muted: string;
-    gridLine: string;
-    tooltipBg: string;
-    tooltipFg: string;
-}
-
-function readColors(): Colors {
-    const s = getComputedStyle(document.documentElement);
-    const get = (v: string) => s.getPropertyValue(v).trim();
-    const muted = get('--accent-muted') || '#6A994E';
-    return {
-        accent: get('--accent') || '#386641',
-        fg: get('--foreground') || '#386641',
-        muted,
-        gridLine: muted + '40',
-        tooltipBg: get('--nav-background') || '#386641',
-        tooltipFg: get('--on-forest') || '#FEF8E8',
-    };
-}
+// Static brand tokens (light-only theme, see BRAND.md) — Recharts needs
+// literal color values, not CSS custom properties, so these are inlined
+// rather than read from globals.css at runtime.
+const colors = {
+    accent: '#386641', fg: '#386641', muted: '#6A994E',
+    gridLine: '#6A994E40', tooltipBg: '#386641', tooltipFg: '#FEF8E8',
+};
 
 export default function PlatformUsageChart() {
-    const [colors, setColors] = useState<Colors>({
-        accent: '#386641', fg: '#386641', muted: '#6A994E',
-        gridLine: '#6A994E40', tooltipBg: '#386641', tooltipFg: '#FEF8E8',
-    });
-
-    useEffect(() => {
-        setColors(readColors());
-        const mq = window.matchMedia('(prefers-color-scheme: dark)');
-        const handler = () => setColors(readColors());
-        mq.addEventListener('change', handler);
-        return () => mq.removeEventListener('change', handler);
-    }, []);
-
     return (
         <ResponsiveContainer width="100%" height={300}>
             <BarChart

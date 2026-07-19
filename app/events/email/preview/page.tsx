@@ -40,7 +40,7 @@ export default async function EmailPreviewPage({
                         <p className="text-sm text-(--muted)">Subject: <span className="text-(--foreground)">{preview.subject}</span></p>
                     )}
                 </div>
-                {selected && <SendTestEmailForm eventId={selected.id} eventTitle={selected.title} />}
+                {selected && <SendTestEmailForm eventId={selected.id} />}
             </div>
 
             {events.length > 1 && (

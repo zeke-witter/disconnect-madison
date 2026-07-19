@@ -82,7 +82,7 @@ export default function EmailManager({ initialDrafts }: { initialDrafts: EmailDr
             )}
 
             {drafts.length === 0 ? (
-                <p className="text-(--muted)">No drafts yet. Open an event in the editor and click &ldquo;Draft announcement email&rdquo; to create one.</p>
+                <p className="text-(--muted)">No drafts.</p>
             ) : (
                 <div className="divide-y divide-(--accent-muted)/20">
                     {drafts.map(draft => (

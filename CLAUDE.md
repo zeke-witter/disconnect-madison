@@ -48,7 +48,7 @@ The site is a Next.js application built and maintained by the founder. It does n
 - Next.js 16 (App Router) with React 19 and TypeScript (strict mode)
 - Tailwind CSS v4 (`@import "tailwindcss"`, `@theme inline` for design tokens)
 - Headless UI (`@headlessui/react`) for accessible form components
-- Supabase — PostgreSQL database + auth (`pledges` and `news_articles` tables)
+- Supabase — PostgreSQL database + auth (see Database Schema below for the full table list); a scoped Supabase MCP server (`.mcp.json`) is available for direct schema/data access
 - Resend — transactional email (pledge verification, contact form)
 - Cloudflare Turnstile — bot protection on pledge and contact forms
 - Recharts — data visualisation on `/learn/kids`
@@ -62,6 +62,8 @@ The site is a Next.js application built and maintained by the founder. It does n
 - `npm run lint` — run ESLint
 
 ## Project Structure
+
+This tree is a partial, illustrative sketch from early in the project and has not kept pace with new routes (the `events/*`, `admin/*` admin flows, `breathe`, `donate`, `internship-2026`, etc.). For the authoritative, current route list see `app/CLAUDE.md`'s Page Inventory table and each route's own `CLAUDE.md`.
 
 ```
 app/
@@ -150,8 +152,8 @@ public/
 - Avoid em dashes (—) in copy. They have become a recognizable marker of AI-generated text and the site's voice should feel human and personal. Use commas, colons, semicolons, parentheses, or restructured sentences instead.
 
 ### Current State
-- Database: Supabase PostgreSQL with two tables — `pledges` (email, pledge_action, confirmed, verification_token, newsletter_opt_in) and `news_articles` (url, title, image_url)
-- Auth: Supabase Auth (password-based) protects `/add-news` and `/dev` via `middleware.ts`; `createServerAuthClient()` in `lib/supabase-auth.ts` handles SSR cookie-based sessions
+- Database: Supabase PostgreSQL — see the Database Schema section below for the full table list (`pledges`, `news_articles`, `events`, `event_registrations`, `email_drafts`, `newsletter_subscribers`)
+- Auth: Supabase Auth (password-based) protects `/add-news`, `/dev`, `/events/add`, `/events/email`, `/events/email/preview`, and `/admin/newsletter` via `middleware.ts`; `createServerAuthClient()` in `lib/supabase-auth.ts` handles SSR cookie-based sessions
 - Email: Resend sends pledge verification emails and contact form messages, all from `hello@disconnectmadison.org`
 - Bot protection: Cloudflare Turnstile on pledge and contact forms; honeypot field on pledge form
 - OG/Twitter metadata is complete in `lib/metadata.ts`
@@ -174,7 +176,7 @@ graph TB
         Middleware["middleware.ts\nAuth guard"]
         subgraph App["Next.js App Router"]
             Public["Public Pages\n/, /learn, /pledge, /quiz\n/donate, /events, etc."]
-            Protected["Protected Pages\n/add-news, /dev, /admin/*"]
+            Protected["Protected Pages\n/add-news, /dev, /events/add,\n/events/email, /admin/newsletter"]
             Actions["lib/actions.ts\nServer Actions"]
         end
     end
@@ -198,7 +200,7 @@ graph TB
 
 ### Database Schema
 
-Tables marked `[planned]` are defined in the events/email-list plan but not yet migrated.
+All tables below are live and migrated. A Supabase MCP server (`.mcp.json`, scoped to this project via `project_ref`) is available for direct schema/data access and migrations — see `supabase/*.sql` for the migration history (run manually in the Supabase SQL editor, or via the MCP's `apply_migration`).
 
 ```mermaid
 erDiagram
@@ -222,7 +224,7 @@ erDiagram
         timestamptz created_at
     }
 
-    events["events [planned]"] {
+    events {
         uuid id PK
         text title
         text description
@@ -238,27 +240,42 @@ erDiagram
         timestamptz updated_at
     }
 
-    event_registrations["event_registrations [planned]"] {
+    event_registrations {
         uuid id PK
         uuid event_id FK
         text name
         text email
+        integer guest_count
         uuid cancellation_token UK
         boolean waitlisted
         boolean cancelled
         timestamptz created_at
     }
 
-    email_drafts["email_drafts [planned]"] {
+    email_drafts {
         uuid id PK
         uuid event_id FK
+        text event_title
         text subject
+        text preview_text
+        text body_markdown
+        text cta_text
+        text cta_url
         text body_html
         text status "draft|sent"
         timestamptz created_at
         timestamptz sent_at
     }
 
+    newsletter_subscribers {
+        uuid id PK
+        text email UK
+        text source
+        timestamptz created_at
+    }
+
     events ||--o{ event_registrations : "has registrations"
     events ||--o{ email_drafts : "can generate"
 ```
+
+`newsletter_subscribers` holds manually-collected addresses (e.g. paper sign-up sheets) that aren't tied to any event; see `lib/CLAUDE.md`. All tables have RLS enabled with zero policies — the app only ever talks to them via the service-role key in `lib/supabase.ts`, so RLS just blocks the anon-key REST API from seeing them by default. Follow this same pattern for any new table.

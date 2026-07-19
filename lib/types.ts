@@ -32,6 +32,14 @@ export type NewsletterSubscriber = {
     created_at: string;
 };
 
+export type NewsArticleActionState = {
+    success: boolean;
+    message: string;
+    needsManual?: boolean;
+    url?: string;
+    title?: string;
+};
+
 export type EventRow = {
     id: string;
     title: string;

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
-import { useRouter } from 'next/navigation';
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
 
 const DistractedDrivingChart = dynamic(() => import('./DistractedDrivingChart'), { ssr: false });
@@ -226,7 +225,6 @@ function TiltCard({ onClick, children }: { onClick: () => void; children: React.
 }
 
 export default function LearnGrid() {
-    const router = useRouter();
     const [activeFilter, setActiveFilter] = useState<Category>('all');
     const [openCard, setOpenCard] = useState<Card | null>(null);
 

@@ -202,6 +202,25 @@ export function formatEventDateForEmail(dateStr: string): string {
     return `${weekday}, ${MONTHS[month - 1]} ${day}, ${year} at ${h}:${mm} ${ampm} CT`;
 }
 
+/**
+ * Styles marked() output for buildEventAnnouncementEmail's card, which
+ * predates the brand overhaul and uses its own black/teal palette rather
+ * than styleMarkdownHtml's forest green.
+ */
+function styleEventDescriptionHtml(html: string): string {
+    return html
+        .replace(/<h1>/g, '<h1 style="font-size:20px;font-weight:bold;color:#1A1A1A;margin:0 0 12px 0;line-height:1.3;">')
+        .replace(/<h2>/g, '<h2 style="font-size:18px;font-weight:bold;color:#1A1A1A;margin:20px 0 10px 0;line-height:1.3;">')
+        .replace(/<h3>/g, '<h3 style="font-size:16px;font-weight:bold;color:#1A1A1A;margin:16px 0 8px 0;line-height:1.3;">')
+        .replace(/<p>/g, '<p style="font-size:15px;color:#1A1A1A;line-height:1.65;margin:0 0 16px 0;">')
+        .replace(/<ul>/g, '<ul style="margin:0 0 16px 0;padding-left:24px;color:#1A1A1A;">')
+        .replace(/<ol>/g, '<ol style="margin:0 0 16px 0;padding-left:24px;color:#1A1A1A;">')
+        .replace(/<li>/g, '<li style="font-size:15px;line-height:1.65;margin:0 0 6px 0;">')
+        .replace(/<a href="/g, '<a style="color:#8C3A2B;font-weight:600;text-decoration:underline;" href="')
+        .replace(/<strong>/g, '<strong style="font-weight:700;">')
+        .replace(/<em>/g, '<em style="font-style:italic;">');
+}
+
 export function buildEventAnnouncementEmail(event: {
     id: string;
     title: string;
@@ -213,16 +232,13 @@ export function buildEventAnnouncementEmail(event: {
     const subject = `New event: ${event.title}`;
     const dateStr = formatEventDateForEmail(event.date);
     const locationStr = event.location_address
-        ? `${event.location_name} — ${event.location_address}`
+        ? `${event.location_name}, ${event.location_address}`
         : event.location_name;
     const eventUrl = `${baseUrl}/events/${event.id}`;
 
-    const descExcerpt = event.description
-        ? event.description.replace(/[#*_`[\]()]/g, '').replace(/\n+/g, ' ').substring(0, 280).trim()
-        : '';
-    const descTruncated = descExcerpt && event.description && event.description.length > 280
-        ? `${descExcerpt}...`
-        : descExcerpt;
+    const descParsedHtml = event.description ? marked.parse(event.description) as string : '';
+    const descHtml = descParsedHtml ? styleEventDescriptionHtml(descParsedHtml) : '';
+    const descPlainText = descParsedHtml ? htmlToPlainText(descParsedHtml) : '';
 
     const text = [
         'Disconnect Madison',
@@ -231,7 +247,7 @@ export function buildEventAnnouncementEmail(event: {
         '',
         dateStr,
         locationStr,
-        ...(descTruncated ? ['', descTruncated] : []),
+        ...(descPlainText ? ['', descPlainText] : []),
         '',
         `View event details: ${eventUrl}`,
         '',
@@ -253,7 +269,7 @@ export function buildEventAnnouncementEmail(event: {
           <h1 style="font-size:28px;color:#1A1A1A;margin:0 0 12px 0;line-height:1.3;">${event.title}</h1>
           <p style="font-size:15px;color:#445D61;margin:0 0 4px 0;">${dateStr}</p>
           <p style="font-size:15px;color:#445D61;margin:0 0 28px 0;">${locationStr}</p>
-          ${descTruncated ? `<p style="font-size:15px;color:#1A1A1A;line-height:1.65;margin:0 0 32px 0;">${descTruncated}</p>` : ''}
+          ${descHtml}
           <table cellpadding="0" cellspacing="0" style="margin:0 0 36px 0;">
             <tr><td align="center" bgcolor="#8C3A2B" style="border-radius:6px;">
               <a href="${eventUrl}" style="display:inline-block;padding:14px 32px;font-size:16px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:6px;background:#8C3A2B;">
