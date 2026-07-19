@@ -1,6 +1,10 @@
 export type EmailDraft = {
     id: string;
     subject: string;
+    preview_text: string;
+    body_markdown: string;
+    cta_text: string | null;
+    cta_url: string | null;
     body_html: string;
     event_id: string | null;
     event_title: string | null;

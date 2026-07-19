@@ -5,7 +5,7 @@ import { Resend } from 'resend';
 import { supabase } from '@/lib/supabase';
 import { createServerAuthClient } from '@/lib/supabase-auth';
 import type { EventRow, EmailDraft, EventRegistration, NewsletterSubscriber } from '@/lib/types';
-import { buildEventAnnouncementEmail, buildRegistrationEmail, buildWaitlistPromotionEmail, buildNewsletterEmail } from '@/lib/email-templates';
+import { buildEventAnnouncementEmail, buildRegistrationEmail, buildWaitlistPromotionEmail, buildNewsletterEmail, buildEventRegistrantEmail, formatEventDateForEmail } from '@/lib/email-templates';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -700,7 +700,9 @@ export async function deleteEventAction(formData: FormData) {
 
 /**
  * Admin: create an email draft for a published event.
- * Generates the subject and HTML from the event data and stores it in email_drafts.
+ * Seeds subject / preview text / markdown body / CTA from the event data
+ * (same shape as the newsletter composer, via buildNewsletterEmail) so the
+ * draft can be revised in the editor before sending.
  */
 export async function createEventEmailDraftAction(eventId: string) {
     const authClient = await createServerAuthClient();
@@ -720,11 +722,35 @@ export async function createEventEmailDraftAction(eventId: string) {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
         ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
 
-    const { subject, html } = buildEventAnnouncementEmail(event as EventRow, baseUrl);
+    const subject = `New event: ${event.title}`;
+    const previewText = subject;
+    const locationStr = event.location_address
+        ? `${event.location_name}, ${event.location_address}`
+        : event.location_name;
+    const bodyMarkdown = [
+        `**${formatEventDateForEmail(event.date)}**`,
+        locationStr,
+        '',
+        event.description ?? '',
+    ].join('\n');
+    const ctaText = 'View event details';
+    const ctaUrl = `${baseUrl}/events/${event.id}`;
+
+    const { html } = buildNewsletterEmail({ subject, previewText, bodyMarkdown, ctaText, ctaUrl, includeUnsubscribe: true });
 
     const { error } = await supabase
         .from('email_drafts')
-        .insert({ subject, body_html: html, event_id: eventId, event_title: event.title, status: 'draft' });
+        .insert({
+            subject,
+            preview_text: previewText,
+            body_markdown: bodyMarkdown,
+            cta_text: ctaText,
+            cta_url: ctaUrl,
+            body_html: html,
+            event_id: eventId,
+            event_title: event.title,
+            status: 'draft',
+        });
 
     if (error) {
         console.error('createEventEmailDraftAction error:', error);
@@ -733,6 +759,90 @@ export async function createEventEmailDraftAction(eventId: string) {
 
     revalidatePath('/events/email');
     return { success: true, message: 'Email draft created.' };
+}
+
+/**
+ * Admin: save edits to a draft's content before it's sent.
+ */
+export async function updateEmailDraftAction(formData: FormData) {
+    const authClient = await createServerAuthClient();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) return { success: false, message: 'Unauthorized.' };
+
+    const id = formData.get('id') as string;
+    const subject = (formData.get('subject') as string | null)?.trim();
+    const previewText = (formData.get('previewText') as string | null)?.trim() ?? '';
+    const body = (formData.get('body') as string | null) ?? '';
+    const ctaText = (formData.get('ctaText') as string | null)?.trim() || null;
+    const ctaUrl = (formData.get('ctaUrl') as string | null)?.trim() || null;
+
+    if (!id) return { success: false, message: 'Missing draft id.' };
+    if (!subject || !body.trim()) return { success: false, message: 'Subject and body are required.' };
+
+    const { html } = buildNewsletterEmail({
+        subject, previewText, bodyMarkdown: body,
+        ctaText: ctaText ?? undefined, ctaUrl: ctaUrl ?? undefined,
+        includeUnsubscribe: true,
+    });
+
+    const { error } = await supabase
+        .from('email_drafts')
+        .update({ subject, preview_text: previewText, body_markdown: body, cta_text: ctaText, cta_url: ctaUrl, body_html: html })
+        .eq('id', id)
+        .eq('status', 'draft');
+
+    if (error) {
+        console.error('updateEmailDraftAction error:', error);
+        return { success: false, message: 'Failed to save draft.' };
+    }
+
+    revalidatePath('/events/email');
+    return { success: true, message: 'Draft saved.' };
+}
+
+/**
+ * Admin: send a test of a draft's current (possibly unsaved) content to a
+ * single address. Mirrors sendNewsletterTestAction.
+ */
+export async function sendEventDraftTestAction(formData: FormData) {
+    const authClient = await createServerAuthClient();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) return { success: false, message: 'Unauthorized.' };
+
+    const subject = (formData.get('subject') as string | null)?.trim();
+    const previewText = (formData.get('previewText') as string | null)?.trim() ?? '';
+    const body = (formData.get('body') as string | null) ?? '';
+    const ctaText = (formData.get('ctaText') as string | null)?.trim() || undefined;
+    const ctaUrl = (formData.get('ctaUrl') as string | null)?.trim() || undefined;
+
+    if (!subject || !body.trim()) {
+        return { success: false, message: 'Subject and body are required.' };
+    }
+
+    const { html, text } = buildNewsletterEmail({ subject, previewText, bodyMarkdown: body, ctaText, ctaUrl, includeUnsubscribe: false });
+
+    const testEmail = (formData.get('testEmail') as string | null)?.trim() || process.env.TEST_EMAIL || 'zeke@disconnectmadison.org';
+
+    try {
+        const { error: emailError } = await resend.emails.send({
+            from: 'Disconnect Madison <hello@disconnectmadison.org>',
+            to: testEmail,
+            subject: `[TEST] ${subject}`,
+            html,
+            text,
+        });
+
+        if (emailError) {
+            console.error('sendEventDraftTestAction error:', emailError);
+            return { success: false, message: `Failed to send test email: ${emailError.message}` };
+        }
+
+        return { success: true, message: `Sent to ${testEmail}.` };
+    } catch (err) {
+        console.error('sendEventDraftTestAction unexpected error:', err);
+        const detail = err instanceof Error ? err.message : 'Unknown error.';
+        return { success: false, message: `Failed to send test email: ${detail}` };
+    }
 }
 
 /**
@@ -782,22 +892,21 @@ export async function sendEmailDraftAction(formData: FormData) {
         return { success: false, message: 'Draft not found or already sent.' };
     }
 
-    let broadcastText: string | undefined;
-    if (draft.event_id) {
-        const { data: event } = await supabase.from('events').select('*').eq('id', draft.event_id).single();
-        if (event) {
-            const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
-                ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'https://disconnectmadison.org');
-            broadcastText = buildEventAnnouncementEmail(event as EventRow, baseUrl).text;
-        }
-    }
+    const { html, text } = buildNewsletterEmail({
+        subject: draft.subject,
+        previewText: draft.preview_text,
+        bodyMarkdown: draft.body_markdown,
+        ctaText: draft.cta_text ?? undefined,
+        ctaUrl: draft.cta_url ?? undefined,
+        includeUnsubscribe: true,
+    });
 
     const { data: broadcast, error: broadcastError } = await resend.broadcasts.create({
         audienceId,
         from: 'Disconnect Madison <hello@disconnectmadison.org>',
         subject: draft.subject,
-        html: draft.body_html,
-        ...(broadcastText ? { text: broadcastText } : {}),
+        html,
+        text,
         send: true,
     } as Parameters<typeof resend.broadcasts.create>[0]);
 
@@ -1261,6 +1370,70 @@ export async function getEventRegistrationSummaryAction(eventId: string) {
         .reduce((sum: number, r: { guest_count: number }) => sum + 1 + r.guest_count, 0);
     const waitlistedCount = data.filter((r: { waitlisted: boolean }) => r.waitlisted).length;
     return { confirmedAttendees, waitlistedCount };
+}
+
+/**
+ * Admin: active (non-cancelled) registrants for a single event, for previewing
+ * recipients before sending a targeted message.
+ */
+export async function getEventRegistrantsAction(eventId: string) {
+    const authClient = await createServerAuthClient();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) return [];
+
+    const { data } = await supabase
+        .from('event_registrations')
+        .select('id, name, email, guest_count, waitlisted')
+        .eq('event_id', eventId)
+        .eq('cancelled', false)
+        .order('created_at', { ascending: true });
+
+    return (data ?? []) as Pick<EventRegistration, 'id' | 'name' | 'email' | 'guest_count' | 'waitlisted'>[];
+}
+
+/**
+ * Admin: send a one-off message (e.g. a cancellation notice) to every active
+ * registrant of a single event. Sent individually via resend.emails.send
+ * rather than a Resend broadcast, since registrants aren't necessarily in the
+ * newsletter audience.
+ */
+export async function sendEventRegistrantEmailAction(prevState: any, formData: FormData) {
+    const authClient = await createServerAuthClient();
+    const { data: { user } } = await authClient.auth.getUser();
+    if (!user) return { success: false, message: 'Unauthorized.' };
+
+    const eventId = formData.get('event_id') as string;
+    const subject = (formData.get('subject') as string)?.trim();
+    const body = (formData.get('body') as string)?.trim();
+
+    if (!eventId || !subject || !body) {
+        return { success: false, message: 'Please fill in a subject and message.' };
+    }
+
+    const { data: event } = await supabase
+        .from('events')
+        .select('title')
+        .eq('id', eventId)
+        .single();
+
+    if (!event) return { success: false, message: 'Event not found.' };
+
+    const registrants = await getEventRegistrantsAction(eventId);
+    if (registrants.length === 0) {
+        return { success: false, message: 'No active registrants for this event.' };
+    }
+
+    const { subject: emailSubject, html, text } = buildEventRegistrantEmail({
+        subject,
+        bodyMarkdown: body,
+        eventTitle: event.title,
+    });
+
+    await Promise.all(registrants.map(r =>
+        resend.emails.send({ from: 'Disconnect Madison <hello@disconnectmadison.org>', to: r.email, subject: emailSubject, html, text })
+    ));
+
+    return { success: true, message: `Sent to ${registrants.length} registrant${registrants.length > 1 ? 's' : ''}.` };
 }
 
 export async function getAllEventRegistrationsAction() {

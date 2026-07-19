@@ -3,6 +3,7 @@
 import { useState, useCallback } from 'react';
 import { getEmailDraftsAction, sendEmailDraftAction, deleteEmailDraftAction } from '@/lib/actions';
 import type { EmailDraft } from '@/lib/types';
+import DraftEditor from './DraftEditor';
 
 function formatDate(dateStr: string): string {
     const d = new Date(dateStr);
@@ -11,7 +12,7 @@ function formatDate(dateStr: string): string {
 
 export default function EmailManager({ initialDrafts }: { initialDrafts: EmailDraft[] }) {
     const [drafts, setDrafts] = useState<EmailDraft[]>(initialDrafts);
-    const [previewId, setPreviewId] = useState<string | null>(null);
+    const [editingId, setEditingId] = useState<string | null>(null);
     const [sending, setSending] = useState<string | null>(null);
     const [message, setMessage] = useState('');
     const [isError, setIsError] = useState(false);
@@ -44,33 +45,23 @@ export default function EmailManager({ initialDrafts }: { initialDrafts: EmailDr
         const fd = new FormData();
         fd.set('id', draft.id);
         await deleteEmailDraftAction(fd);
+        if (editingId === draft.id) setEditingId(null);
         await reload();
     }
 
-    const previewing = previewId ? drafts.find(d => d.id === previewId) : null;
+    const editing = editingId ? drafts.find(d => d.id === editingId) ?? null : null;
 
-    if (previewing) {
+    if (editing) {
         return (
-            <div>
-                <div className="flex items-center justify-between mb-6">
-                    <h1 className="font-display text-4xl lg:text-5xl">Email preview</h1>
-                    <button
-                        onClick={() => setPreviewId(null)}
-                        className="text-sm text-(--muted) hover:text-(--foreground) transition-colors"
-                    >
-                        ← Back
-                    </button>
-                </div>
-                <p className="text-sm text-(--muted) mb-2">Subject: <span className="text-(--foreground)">{previewing.subject}</span></p>
-                <div className="rounded-lg border border-(--accent-muted)/30 overflow-hidden mt-4">
-                    <iframe
-                        srcDoc={previewing.body_html}
-                        title="Email preview"
-                        className="w-full h-[600px] bg-white"
-                        sandbox="allow-same-origin"
-                    />
-                </div>
-            </div>
+            <DraftEditor
+                draft={editing}
+                onBack={() => setEditingId(null)}
+                onSaved={reload}
+                onSent={async () => {
+                    await reload();
+                    setEditingId(null);
+                }}
+            />
         );
     }
 
@@ -112,10 +103,10 @@ export default function EmailManager({ initialDrafts }: { initialDrafts: EmailDr
                                         {draft.status === 'sent' ? 'Sent' : 'Draft'}
                                     </span>
                                     <button
-                                        onClick={() => setPreviewId(draft.id)}
+                                        onClick={() => setEditingId(draft.id)}
                                         className="text-sm text-(--muted) hover:text-(--foreground) transition-colors"
                                     >
-                                        Preview
+                                        {draft.status === 'sent' ? 'View' : 'Edit'}
                                     </button>
                                     {draft.status === 'draft' && (
                                         <button

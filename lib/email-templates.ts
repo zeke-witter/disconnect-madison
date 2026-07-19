@@ -153,7 +153,42 @@ export function buildNewsletterEmail(p: NewsletterEmailParams): { subject: strin
     return { subject: p.subject, html, text };
 }
 
-function formatDate(dateStr: string): string {
+type EventRegistrantEmailParams = {
+    subject: string;
+    bodyMarkdown: string;
+    eventTitle: string;
+};
+
+/**
+ * Builds a one-off message to the registrants of a single event (e.g. a
+ * cancellation notice). Sent directly to each registrant's address via
+ * resend.emails.send, not through the Resend audience/broadcast system, so
+ * there's no unsubscribe link: registrants didn't opt into marketing, they
+ * signed up for this specific event.
+ */
+export function buildEventRegistrantEmail(p: EventRegistrantEmailParams): { subject: string; html: string; text: string } {
+    const parsedHtml = marked.parse(p.bodyMarkdown || '') as string;
+    const bodyContentHtml = styleMarkdownHtml(parsedHtml);
+
+    const html = renderEmailShell({
+        previewText: `${p.eventTitle}: ${p.subject}`,
+        bodyHtml: bodyContentHtml,
+        includeUnsubscribe: false,
+    });
+
+    const text = [
+        'Disconnect Madison',
+        '',
+        htmlToPlainText(parsedHtml),
+        '',
+        '---',
+        'Disconnect Madison: https://disconnectmadison.org',
+    ].join('\n');
+
+    return { subject: p.subject, html, text };
+}
+
+export function formatEventDateForEmail(dateStr: string): string {
     const [datePart, timePart = ''] = dateStr.split('T');
     const [year, month, day] = datePart.split('-').map(Number);
     const [hour = 0, minute = 0] = timePart.split(':').map(Number);
@@ -176,7 +211,7 @@ export function buildEventAnnouncementEmail(event: {
     description?: string | null;
 }, baseUrl: string): { subject: string; html: string; text: string } {
     const subject = `New event: ${event.title}`;
-    const dateStr = formatDate(event.date);
+    const dateStr = formatEventDateForEmail(event.date);
     const locationStr = event.location_address
         ? `${event.location_name} — ${event.location_address}`
         : event.location_name;
@@ -253,7 +288,7 @@ type RegistrationEmailParams = {
 };
 
 export function buildRegistrationEmail(p: RegistrationEmailParams): { subject: string; html: string; text: string } {
-    const dateStr = formatDate(p.eventDate);
+    const dateStr = formatEventDateForEmail(p.eventDate);
     const locationStr = p.locationAddress ? `${p.locationName} — ${p.locationAddress}` : p.locationName;
     const attendeeStr = p.guestCount > 0 ? `you + ${p.guestCount} guest${p.guestCount > 1 ? 's' : ''}` : 'just you';
     const subject = p.waitlisted ? `Waitlist confirmation: ${p.eventTitle}` : `You're registered: ${p.eventTitle}`;
@@ -320,7 +355,7 @@ export function buildRegistrationEmail(p: RegistrationEmailParams): { subject: s
 type PromotionEmailParams = Omit<RegistrationEmailParams, 'waitlisted'>;
 
 export function buildWaitlistPromotionEmail(p: PromotionEmailParams): { subject: string; html: string; text: string } {
-    const dateStr = formatDate(p.eventDate);
+    const dateStr = formatEventDateForEmail(p.eventDate);
     const locationStr = p.locationAddress ? `${p.locationName} — ${p.locationAddress}` : p.locationName;
     const attendeeStr = p.guestCount > 0 ? `you + ${p.guestCount} guest${p.guestCount > 1 ? 's' : ''}` : 'just you';
     const subject = `Good news! A spot opened up: ${p.eventTitle}`;

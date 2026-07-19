@@ -3,13 +3,15 @@
 import { useState, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import { marked } from 'marked';
-import { getAllEventsAction, saveEventAction, deleteEventAction, createEventEmailDraftAction } from '@/lib/actions';
+import { getAllEventsAction, saveEventAction, deleteEventAction, createEventEmailDraftAction, getEventRegistrantsAction, sendEventRegistrantEmailAction } from '@/lib/actions';
 import { createBrowserClient } from '@/lib/supabase-browser';
 import type { EventRow } from '@/lib/types';
 
 marked.use({ breaks: true, gfm: true });
 
-type Mode = 'list' | 'create' | 'edit';
+type Mode = 'list' | 'create' | 'edit' | 'message';
+
+type Registrant = { id: string; name: string; email: string; guest_count: number; waitlisted: boolean };
 
 const EMPTY_FORM = {
     id: '',
@@ -53,6 +55,16 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
     const [uploading, setUploading] = useState(false);
     const [uploadError, setUploadError] = useState('');
     const fileInputRef = useRef<HTMLInputElement>(null);
+
+    const [messagingEvent, setMessagingEvent] = useState<EventRow | null>(null);
+    const [registrants, setRegistrants] = useState<Registrant[]>([]);
+    const [loadingRegistrants, setLoadingRegistrants] = useState(false);
+    const [msgSubject, setMsgSubject] = useState('');
+    const [msgBody, setMsgBody] = useState('');
+    const [msgPreviewMode, setMsgPreviewMode] = useState<'write' | 'preview'>('write');
+    const [msgSending, setMsgSending] = useState(false);
+    const [msgError, setMsgError] = useState('');
+    const [msgSuccess, setMsgSuccess] = useState('');
 
     const set = (field: string, value: any) =>
         setForm(prev => ({ ...prev, [field]: value }));
@@ -158,7 +170,45 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
         setTimeout(() => setDraftResult(null), 6000);
     }
 
+    async function openMessage(event: EventRow) {
+        setMessagingEvent(event);
+        setRegistrants([]);
+        setMsgSubject('');
+        setMsgBody('');
+        setMsgPreviewMode('write');
+        setMsgError('');
+        setMsgSuccess('');
+        setMode('message');
+        setLoadingRegistrants(true);
+        const data = await getEventRegistrantsAction(event.id);
+        setRegistrants(data);
+        setLoadingRegistrants(false);
+    }
+
+    async function handleSendMessage(e: React.FormEvent<HTMLFormElement>) {
+        e.preventDefault();
+        if (!messagingEvent || registrants.length === 0) return;
+        if (!confirm(`Send this message to ${registrants.length} registrant${registrants.length > 1 ? 's' : ''} of "${messagingEvent.title}"? This cannot be undone.`)) return;
+        setMsgSending(true);
+        setMsgError('');
+        setMsgSuccess('');
+        const fd = new FormData();
+        fd.set('event_id', messagingEvent.id);
+        fd.set('subject', msgSubject);
+        fd.set('body', msgBody);
+        const result = await sendEventRegistrantEmailAction({}, fd);
+        setMsgSending(false);
+        if (result.success) {
+            setMsgSuccess(result.message ?? 'Sent.');
+            setMsgSubject('');
+            setMsgBody('');
+        } else {
+            setMsgError(result.message ?? 'Something went wrong.');
+        }
+    }
+
     const previewHtml = marked.parse(form.description || '') as string;
+    const msgPreviewHtml = marked.parse(msgBody || '') as string;
 
     if (mode === 'list') {
         return (
@@ -212,6 +262,14 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
                                         {draftingEmailFor === event.id ? 'Drafting...' : 'Draft email'}
                                     </button>
                                 )}
+                                {event.registration_required && (
+                                    <button
+                                        onClick={() => openMessage(event)}
+                                        className="shrink-0 text-sm text-(--muted) hover:text-(--muted) transition-colors"
+                                    >
+                                        Message registrants
+                                    </button>
+                                )}
                                 <button
                                     onClick={() => openEdit(event)}
                                     className="shrink-0 text-sm text-(--muted) hover:text-(--muted) transition-colors"
@@ -222,6 +280,102 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
                         ))}
                     </div>
                 )}
+            </div>
+        );
+    }
+
+    if (mode === 'message' && messagingEvent) {
+        return (
+            <div>
+                <div className="flex items-center justify-between mb-6">
+                    <h1 className="font-display text-4xl lg:text-5xl">Message registrants</h1>
+                    <button onClick={cancel} className="text-sm text-(--muted) hover:text-(--foreground) transition-colors">
+                        Cancel
+                    </button>
+                </div>
+
+                <p className="text-sm text-(--muted) mb-1">Event: <span className="text-(--foreground) font-medium">{messagingEvent.title}</span></p>
+
+                {loadingRegistrants ? (
+                    <p className="text-sm text-(--muted) mb-6">Loading registrants…</p>
+                ) : (
+                    <p className="text-sm text-(--muted) mb-6">
+                        {registrants.length === 0
+                            ? 'No active registrants for this event.'
+                            : `${registrants.length} active registrant${registrants.length > 1 ? 's' : ''}: ${registrants.map(r => r.name).join(', ')}`}
+                    </p>
+                )}
+
+                <form onSubmit={handleSendMessage} className="space-y-6">
+                    <div>
+                        <label className="block text-sm font-medium mb-1">Subject <span className="text-(--accent)">*</span></label>
+                        <input
+                            type="text"
+                            required
+                            value={msgSubject}
+                            onChange={e => setMsgSubject(e.target.value)}
+                            placeholder="e.g. This event has been cancelled"
+                            className="block w-full rounded-md border border-(--accent-muted) bg-transparent px-3 py-2 focus:outline-none focus:border-(--accent)"
+                        />
+                    </div>
+
+                    <div>
+                        <div className="flex items-center justify-between mb-1">
+                            <label className="text-sm font-medium">Message <span className="text-xs text-(--muted)">(Markdown supported)</span></label>
+                            <div className="flex text-xs border border-(--accent-muted)/40 rounded overflow-hidden">
+                                <button
+                                    type="button"
+                                    onClick={() => setMsgPreviewMode('write')}
+                                    className={`px-3 py-1 transition-colors ${msgPreviewMode === 'write' ? 'bg-(--accent-muted)/20 text-(--foreground)' : 'text-(--muted) hover:text-(--foreground)'}`}
+                                >
+                                    Write
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setMsgPreviewMode('preview')}
+                                    className={`px-3 py-1 transition-colors ${msgPreviewMode === 'preview' ? 'bg-(--accent-muted)/20 text-(--foreground)' : 'text-(--muted) hover:text-(--foreground)'}`}
+                                >
+                                    Preview
+                                </button>
+                            </div>
+                        </div>
+
+                        {msgPreviewMode === 'write' ? (
+                            <textarea
+                                required
+                                rows={8}
+                                value={msgBody}
+                                onChange={e => setMsgBody(e.target.value)}
+                                className="block w-full rounded-md border border-(--accent-muted) bg-transparent px-3 py-2 focus:outline-none focus:border-(--accent) font-mono text-sm resize-y"
+                            />
+                        ) : (
+                            <div
+                                className="min-h-40 w-full rounded-md border border-(--accent-muted)/40 bg-(--accent-muted)/5 px-4 py-3 text-sm leading-relaxed [&_p]:mb-3 [&_p:last-child]:mb-0 [&_ul]:list-disc [&_ul]:pl-5 [&_ul]:mb-3 [&_ol]:list-decimal [&_ol]:pl-5 [&_ol]:mb-3 [&_li]:mb-0.5 [&_strong]:font-bold [&_em]:italic [&_a]:text-(--accent)"
+                                dangerouslySetInnerHTML={{ __html: msgPreviewHtml || '<p class="text-(--muted) italic">Nothing to preview.</p>' }}
+                            />
+                        )}
+                    </div>
+
+                    {msgError && <p className="text-sm text-(--accent)">{msgError}</p>}
+                    {msgSuccess && <p className="text-sm text-(--muted)">{msgSuccess}</p>}
+
+                    <div className="flex gap-3 pt-2">
+                        <button
+                            type="submit"
+                            disabled={msgSending || loadingRegistrants || registrants.length === 0}
+                            className="rounded-md bg-(--accent) px-5 py-2.5 font-semibold text-(--on-accent) hover:bg-(--accent-hover) transition-colors disabled:opacity-50"
+                        >
+                            {msgSending ? 'Sending...' : 'Send'}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={cancel}
+                            className="rounded-md border border-(--accent-muted) px-5 py-2.5 text-sm text-(--muted) hover:border-(--foreground) hover:text-(--foreground) transition-colors"
+                        >
+                            Cancel
+                        </button>
+                    </div>
+                </form>
             </div>
         );
     }
