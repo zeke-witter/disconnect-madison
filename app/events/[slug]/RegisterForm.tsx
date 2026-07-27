@@ -21,7 +21,7 @@ export default function RegisterForm({ eventId, allowGuests, onClose }: { eventI
                 <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-md border border-(--accent-muted) px-5 py-2 text-sm text-(--muted) hover:border-(--foreground) hover:text-(--foreground) transition-colors"
+                    className="rounded-md border border-(--accent-muted) px-5 py-2 text-sm text-(--muted) hover:border-(--foreground) hover:text-(--foreground) transition-colors cursor-pointer"
                 >
                     Close
                 </button>
@@ -94,14 +94,14 @@ export default function RegisterForm({ eventId, allowGuests, onClose }: { eventI
                     <button
                         type="submit"
                         disabled={isPending}
-                        className="rounded-md bg-cta px-6 py-2.5 font-display text-xl font-bold text-on-cta hover:bg-cta-hover transition-colors disabled:opacity-50"
+                        className="rounded-md bg-cta px-6 py-2.5 font-display text-xl font-bold text-on-cta hover:bg-cta-hover transition-colors disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
                     >
                         {isPending ? 'Registering…' : 'Register'}
                     </button>
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-md border border-(--accent-muted) px-5 py-2.5 text-sm text-(--muted) hover:border-(--foreground) hover:text-(--foreground) transition-colors"
+                        className="rounded-md border border-(--accent-muted) px-5 py-2.5 text-sm text-(--muted) hover:border-(--foreground) hover:text-(--foreground) transition-colors cursor-pointer"
                     >
                         Cancel
                     </button>

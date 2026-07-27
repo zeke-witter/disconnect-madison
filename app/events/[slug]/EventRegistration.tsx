@@ -22,7 +22,7 @@ function RegisterButton({ onClick }: { onClick: () => void }) {
         <button
             type="button"
             onClick={onClick}
-            className="rounded-md bg-cta px-6 py-2.5 font-display text-xl font-bold text-on-cta hover:bg-cta-hover transition-colors"
+            className="rounded-md bg-cta px-6 py-2.5 font-display text-xl font-bold text-on-cta hover:bg-cta-hover transition-colors cursor-pointer"
         >
             Register
         </button>
@@ -88,12 +88,6 @@ export default function EventRegistration({
             )}
 
             {children}
-
-            {registrationRequired && (
-                <div className="mt-8">
-                    <RegisterButton onClick={() => setOpen(true)} />
-                </div>
-            )}
 
             {registrationRequired && (
                 <Dialog open={open} onClose={() => setOpen(false)} className="relative z-50">
