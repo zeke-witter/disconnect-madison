@@ -126,7 +126,7 @@ Links with `target="_blank"` and `href` starting with `http` (not `disconnectmad
 | `/dev` | Client | Dev/staging pledge, article, and event-registration manager, auth-gated |
 | `/donate` | Client | Give Lively widget + PayPal |
 | `/events` | Server | Public event list (upcoming/past) |
-| `/events/[id]` | Server (mixed) | Public event detail; `RegisterForm` (client) when registration is required |
+| `/events/[slug]` | Server (mixed) | Public event detail; `EventRegistration` (client) renders top/bottom Register buttons + a modal `RegisterForm` when registration is required |
 | `/events/add` | Server (mixed) | Admin event editor (`EventsManager`, client), auth-gated |
 | `/events/cancel` | Server | Token-based self-service registration cancellation |
 | `/events/email` | Server (mixed) | View/edit/send/delete announcement drafts (`EmailManager`/`DraftEditor`, client), auth-gated |

@@ -31,10 +31,10 @@ All server actions. Top of file has `'use server'`. Direct imports from this fil
 - `submitContactAction(initialState, formData)` — validates fields, sends email to `CONTACT_EMAIL` env var via Resend with sender as reply-to.
 
 **Events (admin CRUD + public reads):**
-- `getPublishedEventsAction()` / `getPublishedEventAction(id)` — public, only `published = true` events, used on `/events` and `/events/[id]`
+- `getPublishedEventsAction()` / `getPublishedEventAction(slug)` — public, only `published = true` events, used on `/events` and `/events/[slug]`. Lookup is by the `slug` column, not `id` (see `app/events/CLAUDE.md`).
 - `getPublishedEventRegistrationCountsAction()` — public, `{ [eventId]: confirmedAttendeeCount }` (sums `1 + guest_count` per non-cancelled, non-waitlisted registration), used for "X/Y spots left" on the event list
 - `getAllEventsAction()` — admin only, all events (published and draft), for `/events/add`
-- `saveEventAction(prevState, formData)` — admin only, upserts an event (create or edit, keyed on `id`)
+- `saveEventAction(prevState, formData)` — admin only, upserts an event (create or edit, keyed on `id`). On create, generates a unique `slug` (`generateUniqueEventSlug()`, `"<year>-<slugified-title>"`) that never changes afterward. Also saves `allow_guests` (controls whether the public registration form shows the "Additional guests" dropdown).
 - `deleteEventAction(formData)` — admin only, deletes an event
 
 **Event registration:**

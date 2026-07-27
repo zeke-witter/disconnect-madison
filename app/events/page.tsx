@@ -46,7 +46,7 @@ function formatEventDateRange(start: string, end?: string | null): string {
 function EventCard({ event, registeredCount = 0, past = false }: { event: EventRow; registeredCount?: number; past?: boolean }) {
     return (
         <Link
-            href={`/events/${event.id}`}
+            href={`/events/${event.slug}`}
             className={`link-card group flex flex-col sm:flex-row gap-0 rounded-lg border border-(--accent-muted) overflow-hidden hover:border-(--accent) transition-colors ${past ? 'opacity-60' : ''}`}
         >
             {event.cover_image_url && (

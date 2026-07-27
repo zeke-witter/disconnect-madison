@@ -23,6 +23,7 @@ const EMPTY_FORM = {
     description: '',
     capacity: '',
     registration_required: false,
+    allow_guests: true,
     cover_image_url: '',
     published: false,
 };
@@ -116,6 +117,7 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
             description: event.description,
             capacity: event.capacity != null ? String(event.capacity) : '',
             registration_required: event.registration_required,
+            allow_guests: event.allow_guests,
             cover_image_url: event.cover_image_url ?? '',
             published: event.published,
         });
@@ -138,6 +140,7 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
         const formData = new FormData(e.currentTarget);
         // Sync controlled checkbox values that don't show in FormData when unchecked
         if (!form.registration_required) formData.delete('registration_required');
+        if (!form.allow_guests) formData.delete('allow_guests');
         if (!form.published) formData.delete('published');
         const result = await saveEventAction({}, formData);
         setSaving(false);
@@ -534,6 +537,19 @@ export default function EventsManager({ initialEvents }: { initialEvents: EventR
                         />
                         <span className="text-sm font-medium">Registration required</span>
                     </label>
+
+                    {form.registration_required && (
+                        <label className="flex items-center gap-3 cursor-pointer ml-7">
+                            <input
+                                type="checkbox"
+                                name="allow_guests"
+                                checked={form.allow_guests}
+                                onChange={e => set('allow_guests', e.target.checked)}
+                                className="size-4 rounded border-(--accent-muted) accent-(--accent)"
+                            />
+                            <span className="text-sm font-medium">Allow guests <span className="text-xs text-(--muted)">(shows the &quot;Additional guests&quot; field on the registration form)</span></span>
+                        </label>
+                    )}
 
                     <label className="flex items-center gap-3 cursor-pointer">
                         <input

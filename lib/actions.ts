@@ -588,14 +588,14 @@ export async function getPublishedEventsAction(): Promise<EventRow[]> {
 }
 
 /**
- * Public: fetch a single published event by id.
+ * Public: fetch a single published event by slug.
  * Returns null if not found or not published.
  */
-export async function getPublishedEventAction(id: string): Promise<EventRow | null> {
+export async function getPublishedEventAction(slug: string): Promise<EventRow | null> {
     const { data, error } = await supabase
         .from('events')
         .select('*')
-        .eq('id', id)
+        .eq('slug', slug)
         .eq('published', true)
         .single();
 
@@ -625,11 +625,43 @@ export async function getAllEventsAction(): Promise<EventRow[]> {
 }
 
 /**
+ * Slugify a string for use in a URL: lowercase, non-alphanumeric runs
+ * collapsed to a single hyphen, leading/trailing hyphens trimmed.
+ */
+function slugify(text: string): string {
+    return text
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-+|-+$)/g, '');
+}
+
+/**
+ * Generate a slug of the form "<year>-<slugified-title>" for a new event,
+ * appending -2, -3, ... if that slug is already taken (e.g. two events with
+ * the same title in the same year).
+ */
+async function generateUniqueEventSlug(title: string, date: string): Promise<string> {
+    const year = date.slice(0, 4);
+    const base = `${year}-${slugify(title)}`;
+    let candidate = base;
+    let suffix = 2;
+    for (;;) {
+        const { data } = await supabase.from('events').select('id').eq('slug', candidate).maybeSingle();
+        if (!data) return candidate;
+        candidate = `${base}-${suffix}`;
+        suffix++;
+    }
+}
+
+/**
  * Admin: create or update an event.
  *
  * If formData contains a non-empty `id` field, the matching row is updated.
  * Otherwise a new row is inserted. Requires an authenticated session.
  * All times are stored as-entered (Central Time assumed by convention).
+ * The public URL slug ("<year>-<slugified-title>") is generated once at
+ * creation and never changes on edit, so shared links stay stable even if
+ * the title is edited later.
  */
 export async function saveEventAction(prevState: unknown, formData: FormData) {
     const authClient = await createServerAuthClient();
@@ -646,6 +678,7 @@ export async function saveEventAction(prevState: unknown, formData: FormData) {
     const capacityRaw = (formData.get('capacity') as string).trim();
     const capacity = capacityRaw ? Number(capacityRaw) : null;
     const registration_required = formData.get('registration_required') === 'on';
+    const allow_guests = formData.get('allow_guests') === 'on';
     const cover_image_url = (formData.get('cover_image_url') as string).trim() || null;
     const published = formData.get('published') === 'on';
 
@@ -655,7 +688,7 @@ export async function saveEventAction(prevState: unknown, formData: FormData) {
 
     const payload = {
         title, date, end_date, location_name, location_address,
-        description, capacity, registration_required, cover_image_url, published,
+        description, capacity, registration_required, allow_guests, cover_image_url, published,
     };
 
     if (id) {
@@ -665,7 +698,8 @@ export async function saveEventAction(prevState: unknown, formData: FormData) {
             return { success: false, message: 'Failed to update event.' };
         }
     } else {
-        const { error } = await supabase.from('events').insert(payload);
+        const slug = await generateUniqueEventSlug(title, date);
+        const { error } = await supabase.from('events').insert({ ...payload, slug });
         if (error) {
             console.error('saveEventAction insert error:', error);
             return { success: false, message: 'Failed to create event.' };

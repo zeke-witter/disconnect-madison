@@ -5,9 +5,10 @@
 ```
 events/
   page.tsx              → /events               (public event list)
-  [id]/
-    page.tsx            → /events/:id           (public event detail)
-    RegisterForm.tsx     — registration form (client), rendered when registration_required
+  [slug]/
+    page.tsx             → /events/:slug         (public event detail)
+    EventRegistration.tsx — client wrapper: info block, top/bottom Register buttons, registration modal (rendered when registration_required)
+    RegisterForm.tsx     — registration form (client), rendered inside the EventRegistration modal
   cancel/
     page.tsx             → /events/cancel        (token-based self-service cancellation)
   add/
@@ -26,9 +27,13 @@ events/
 
 All data comes from the `events` Supabase table via server actions in `lib/actions.ts`:
 - `getPublishedEventsAction()` — used on the list page
-- `getPublishedEventAction(id)` — used on the detail page
+- `getPublishedEventAction(slug)` — used on the detail page
 
 Only events with `published = true` are shown. Drafts are invisible to the public.
+
+## URL Slug
+
+Public event URLs use a descriptive `slug` column (`"<year>-<slugified-title>"`, e.g. `2026-august-e-cycle-drive`) instead of the raw `id`. `saveEventAction` generates the slug once at creation time via `generateUniqueEventSlug()` (appending `-2`, `-3`, ... on collision) and never regenerates it on edit, so a shared link stays valid even if the title changes later. The `id` (uuid) is still the primary key and is what registration, capacity, and email-draft rows reference internally &mdash; only the public-facing route param changed.
 
 ## Date Display
 
@@ -60,7 +65,7 @@ The `EventCard` component (defined inline in `page.tsx`) strips markdown from th
 
 ## Registration (Built)
 
-When `event.registration_required` is true, the detail page renders the real `RegisterForm` component (`app/events/[id]/RegisterForm.tsx`), backed by `registerForEventAction` and the `event_registrations` table (name, email, guest_count, waitlisted, cancelled, cancellation_token). Handles capacity + waitlist automatically; `promoteFromWaitlist` bumps the next waitlisted registrant when a confirmed spot opens up. `app/events/cancel/page.tsx` handles token-based self-service cancellation (`cancelRegistrationAction`).
+When `event.registration_required` is true, the detail page renders `EventRegistration` (`app/events/[slug]/EventRegistration.tsx`), a client component that owns the open/close state for a Headless UI `Dialog` modal and renders two "Register" trigger buttons: one right after the info block (date/location/registration-status lines), one after the event body (passed in as `children` so the description stays server-rendered). The "Full &mdash; join the waitlist" status text is also a button wired to the same modal. The modal itself wraps `RegisterForm` (`app/events/[slug]/RegisterForm.tsx`, Cancel + Submit buttons; closes on Cancel, backdrop click, or Escape via Headless UI's default `Dialog` behavior), backed by `registerForEventAction` and the `event_registrations` table (name, email, guest_count, waitlisted, cancelled, cancellation_token). `RegisterForm` only renders the "Additional guests" dropdown when `event.allow_guests` is true. Handles capacity + waitlist automatically; `promoteFromWaitlist` bumps the next waitlisted registrant when a confirmed spot opens up. `app/events/cancel/page.tsx` handles token-based self-service cancellation (`cancelRegistrationAction`).
 
 Admins can preview the registrant list and email everyone still registered (e.g. a cancellation notice) via "Message registrants" in the admin editor below — see `getEventRegistrantsAction` / `sendEventRegistrantEmailAction` in `lib/CLAUDE.md`.
 

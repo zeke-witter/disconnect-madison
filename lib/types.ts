@@ -42,6 +42,7 @@ export type NewsArticleActionState = {
 
 export type EventRow = {
     id: string;
+    slug: string;
     title: string;
     description: string;
     date: string;
@@ -49,6 +50,7 @@ export type EventRow = {
     location_name: string;
     location_address: string | null;
     registration_required: boolean;
+    allow_guests: boolean;
     capacity: number | null;
     cover_image_url: string | null;
     published: boolean;

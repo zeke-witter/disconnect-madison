@@ -223,6 +223,7 @@ function styleEventDescriptionHtml(html: string): string {
 
 export function buildEventAnnouncementEmail(event: {
     id: string;
+    slug: string;
     title: string;
     date: string;
     location_name: string;
@@ -234,7 +235,7 @@ export function buildEventAnnouncementEmail(event: {
     const locationStr = event.location_address
         ? `${event.location_name}, ${event.location_address}`
         : event.location_name;
-    const eventUrl = `${baseUrl}/events/${event.id}`;
+    const eventUrl = `${baseUrl}/events/${event.slug}`;
 
     const descParsedHtml = event.description ? marked.parse(event.description) as string : '';
     const descHtml = descParsedHtml ? styleEventDescriptionHtml(descParsedHtml) : '';
