@@ -57,7 +57,9 @@ Event descriptions are stored as Markdown. On the detail page, `marked.parse()` 
 
 ## Upcoming vs Past Logic
 
-The list page splits events into "Upcoming" and "Past" sections by comparing each event's date (end of day) to the current time. Past events are shown in reverse chronological order, dimmed.
+The list page splits events into "Upcoming" and "Past" sections by comparing each event's *end* to the current time (`eventEndsAt()` in `page.tsx`): `end_date` when one is set, otherwise the end of the start day. A multi-day event stays "Upcoming" for its whole run, not just its first day. Past events are shown in reverse chronological order, dimmed.
+
+Because the stored timestamps are Central Time wall-clock strings with no zone, the comparison uses `nowInCentralTime()` rather than `new Date()` — on Vercel the server runs in UTC, so a plain `new Date()` comparison would flip same-day events to "Past" at 7pm CT (6pm during standard time).
 
 ## Event Cards
 

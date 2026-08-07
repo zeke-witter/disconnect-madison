@@ -43,6 +43,28 @@ function formatEventDateRange(start: string, end?: string | null): string {
         : `${formatDatePart(s)} at ${formatTimePart(s)} - ${formatDatePart(e)} at ${formatTimePart(e)} CT`;
 }
 
+// Event timestamps are stored as Central Time wall-clock strings with no zone,
+// so "now" has to be rendered in Central Time before comparing against them.
+// Returns the same "YYYY-MM-DDTHH:MM:SS" shape, which sorts lexicographically.
+function nowInCentralTime(): string {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/Chicago',
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit',
+        hourCycle: 'h23',
+    }).formatToParts(new Date());
+    const part = (type: string) => parts.find(p => p.type === type)!.value;
+    return `${part('year')}-${part('month')}-${part('day')}T${part('hour')}:${part('minute')}:${part('second')}`;
+}
+
+// An event is over once its end_date passes. Single-day events with no end_date
+// stay upcoming through the end of their start day.
+function eventEndsAt(event: EventRow): string {
+    if (event.end_date) return event.end_date.replace(' ', 'T');
+    const [datePart] = event.date.split(/[T ]/);
+    return `${datePart}T23:59:59`;
+}
+
 function EventCard({ event, registeredCount = 0, past = false }: { event: EventRow; registeredCount?: number; past?: boolean }) {
     return (
         <Link
@@ -92,16 +114,10 @@ export default async function EventsPage() {
         authClient.auth.getUser(),
     ]);
     const isAdmin = !!user;
-    const now = new Date();
+    const now = nowInCentralTime();
 
-    const upcoming = events.filter(e => {
-        const [datePart] = e.date.split('T');
-        return new Date(datePart + 'T23:59:59') >= now;
-    });
-    const past = events.filter(e => {
-        const [datePart] = e.date.split('T');
-        return new Date(datePart + 'T23:59:59') < now;
-    }).reverse();
+    const upcoming = events.filter(e => eventEndsAt(e) >= now);
+    const past = events.filter(e => eventEndsAt(e) < now).reverse();
 
     return (
         <div className="flex flex-col w-full max-w-3xl mx-auto font-body">
