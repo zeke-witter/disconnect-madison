@@ -153,7 +153,7 @@ export default function Page() {
                         The Hunt et al. study found meaningful reductions in depression and loneliness after just three weeks of limited use. Other randomized trials have found similar results, and the improvements tend to be larger for participants who started with higher baseline distress. A 2020 study published in the American Economic Review (Allcott et al.) randomly assigned some Facebook users to deactivate their accounts for four weeks before the 2018 U.S. midterm elections. Deactivating Facebook reduced online activity and increased offline activities, and participants reported higher subjective well-being at the end of the period.
                     </p>
                     <p>
-                        These findings do not mean stepping back is easy, or that the improvements are permanent without continued behavior change. But they do suggest that the relationship is responsive: reduce the exposure, and the mental health indicators tend to follow. The <Link href="/help-yourself" className="underline text-(--accent) hover:text-(--accent-hover)">How to Reduce</Link> guide has practical strategies for making the change, and the <Link href="/pledge" className="underline text-(--accent) hover:text-(--accent-hover)">pledge</Link> is a way to commit to starting.
+                        These findings do not mean stepping back is easy, or that the improvements are permanent without continued behavior change. But they do suggest that the relationship is responsive: reduce the exposure, and the mental health indicators tend to follow. The <Link href="/help-yourself" className="underline text-(--accent) hover:text-(--accent-hover)">How to Reduce</Link> guide has practical strategies for making the change. If you want company along the way, <Link href="/join" className="underline text-(--accent) hover:text-(--accent-hover)">join the mailing list</Link> to hear about local events and meetups.
                     </p>
                 </div>
             </section>
@@ -164,7 +164,7 @@ export default function Page() {
                     Full citations for every study referenced on this page are available on the{" "}
                     <Link href="/sources" className="underline">Sources page</Link>.{" "}
                     Ready to make a change?{" "}
-                    <Link href="/pledge" className="underline">Take the pledge</Link>.
+                    <Link href="/help-yourself" className="underline">Start with the How to Reduce guide</Link>.
                 </p>
             </section>
 

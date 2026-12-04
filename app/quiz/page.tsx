@@ -114,7 +114,7 @@ export default function Page() {
                     </div>
 
                     <p className="text-sm text-(--muted) mb-6">
-                        Taking the pledge? Check the opt-in box on the pledge form to receive occasional updates about local events and announcements.
+                        Want occasional updates about local events and announcements? <Link href="/join" className="underline hover:text-(--accent)">Join the mailing list</Link>.
                     </p>
 
                     <button

@@ -150,7 +150,7 @@ export default function StyleGuidePage() {
                     <span className="bg-cta text-on-cta px-5 py-2.5 rounded-md font-display text-xl font-bold opacity-50 cursor-not-allowed">Disabled</span>
                 </div>
                 <div className="bg-forest rounded-md p-6 flex flex-wrap items-center gap-4">
-                    <span className="bg-cta text-on-cta hover:bg-cta-hover px-5 py-2.5 rounded-sm font-display text-xl font-bold transition-colors cursor-pointer">Pledge (on forest)</span>
+                    <span className="bg-cta text-on-cta hover:bg-cta-hover px-5 py-2.5 rounded-sm font-display text-xl font-bold transition-colors cursor-pointer">Primary CTA (on forest)</span>
                     <span className="border border-lime/70 text-lime hover:bg-lime/10 px-5 py-2.5 rounded-sm font-display text-xl font-bold transition-colors cursor-pointer">Donate ghost (on forest)</span>
                 </div>
             </Section>

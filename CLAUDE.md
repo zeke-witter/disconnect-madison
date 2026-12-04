@@ -6,14 +6,15 @@ Disconnect Society is a grassroots community project based in Madison, WI that e
 ## The Website (disconnectsociety.org)
 The site is a Next.js application built and maintained by the founder. It does not use cookies or track visitors. Key pages:
 
-- **/** — Landing page with pledge counter, mission summary, and curated news links about social media harms, the ongoing addiction trial, data center environmental impacts, etc.
+- **/** — Landing page with mission summary, "Join our mailing list" + "Take the quiz" CTAs, and curated news links about social media harms, the ongoing addiction trial, data center environmental impacts, etc.
 - **/learn** — Summary of research findings on how algorithm-driven social media affects mental health: depression/anxiety, sleep disruption, attention/focus, loneliness, body image, polarization/outrage, and environmental costs of data centers. Ends with a section on what improves when people step away.
 - **/learn/kids** — Research specifically on how social media and screen time affect children and adolescents. A key concern of the project.
 - **/learn/dependency** — Deep dive on device dependency: cognitive offloading, the Google Effect, GPS and spatial memory, phone presence effects, and AI.
 - **/help-yourself** — Practical guide with strategies for reducing screen time, changing habits, and making the change stick.
-- **/faq** — Frequently asked questions covering who the project is for, what counts as social media, why pledge, how email is used, the name's meaning, the hypocrisy question, and how to get involved. Uses the shared Accordion component.
-- **/quiz** — A 10-question self-reflection quiz ("Is social media affecting you?"). No account needed, nothing recorded. Scores produce one of three result levels (low/medium/high) with tailored messaging and links to relevant pages. Displayed as a prominent secondary CTA on the homepage alongside the pledge button.
-- **/pledge** — The core action. Visitors pledge to do one of three things in the next 10 days: (1) reduce screen time, (2) step away (deactivate accounts), or (3) quit for good (permanently delete accounts). Emails are collected only for pledge integrity; they are never shared or used for marketing. As of late February 2026, the site has ~63 pledges.
+- **/faq** — Frequently asked questions covering who the project is for, what counts as social media, how mailing-list email is used, the name's meaning, the hypocrisy question, and how to get involved. Uses the shared Accordion component.
+- **/quiz** — A 10-question self-reflection quiz ("Is social media affecting you?"). No account needed, nothing recorded. Scores produce one of three result levels (low/medium/high) with tailored messaging and links to relevant pages. Displayed as a prominent secondary CTA on the homepage alongside the mailing-list button.
+- **/join** — The core action: single opt-in mailing-list sign-up (`NewsletterSignup`). The same form is embedded on `/events` and `/grow`. New subscribers get one welcome email. Addresses are never shared.
+- **/pledge, /verify** — Retired in December 2026 (the pledge confused visitors and got in the way of list sign-ups). Both permanently redirect to `/join` via `next.config.ts`, because printed flyers, shared posts and old verification emails still link to them.
 - **/sources** — Citations for all research claims made on the site.
 - **/about** — The founder's personal story: noticed negative changes in themselves (isolation, anxiety, anger, lost time, difficulty focusing), started deleting accounts one by one, and found life improved. Started the project to help others do the same.
 - **/grow** — Asks visitors to spread the word, print/post flyers (PDF available), and get in touch if they want to help. Notes a specific need for graphic designers and community organizers.
@@ -37,7 +38,7 @@ The site is a Next.js application built and maintained by the founder. It does n
 - Hopes to eventually partner with local businesses and organizations
 
 ## Current State (as of Feb 2026)
-- ~63 pledges (40 reduce, 17 step away, 6 quit for good)
+- The pledge system was retired in December 2026; the site now points people to the mailing list, donating and events. The legacy `pledges` table is kept untouched in Supabase but nothing reads it. Opted-in pledgers were copied into `newsletter_subscribers` (`source = 'pledge'`).
 - One flyer design available (general purpose PDF)
 - Registered 501(c)(3) nonprofit
 - No partnerships yet
@@ -49,8 +50,7 @@ The site is a Next.js application built and maintained by the founder. It does n
 - Tailwind CSS v4 (`@import "tailwindcss"`, `@theme inline` for design tokens)
 - Headless UI (`@headlessui/react`) for accessible form components
 - Supabase — PostgreSQL database + auth (see Database Schema below for the full table list); a scoped Supabase MCP server (`.mcp.json`) is available for direct schema/data access
-- Resend — transactional email (pledge verification, contact form)
-- Cloudflare Turnstile — bot protection on pledge and contact forms
+- Resend — email (mailing-list welcome email and broadcasts, event emails, contact form)
 - Recharts — data visualisation on `/learn/kids`
 - npm as the package manager
 
@@ -67,8 +67,8 @@ This tree is a partial, illustrative sketch from early in the project and has no
 
 ```
 app/
-  layout.tsx                        # Root layout (fonts, nav, Footer, Turnstile script)
-  page.tsx                          # Home (PledgeCounter, Hero, KidsCallout, NewsCarousel)
+  layout.tsx                        # Root layout (fonts, nav, Footer)
+  page.tsx                          # Home (Hero, KidsCallout, NewsCarousel)
   globals.css                       # Brand tokens (two-tier), light-only theme, Tailwind v4, external link icon
   not-found.tsx                     # 404 page
   robots.ts                         # robots.txt config
@@ -87,21 +87,18 @@ app/
   faq/page.tsx                      # Frequently asked questions (accordion, server component)
   quiz/page.tsx                     # Self-reflection quiz — 10 questions, scored results (client)
   quiz/layout.tsx                   # Quiz page metadata layout
-  pledge/page.tsx                   # Pledge form (client)
-  pledge/layout.tsx                 # Pledge page metadata layout
+  join/page.tsx                     # Mailing-list sign-up
   sources/page.tsx                  # Academic citations
-  verify/page.tsx                   # Email verification and pledge badge sharing
   add-news/page.tsx                 # Admin: add news articles by URL (auth required)
   login/page.tsx                    # Admin login (client)
-  dev/page.tsx                      # Dev/staging: pledge and news article manager
+  dev/page.tsx                      # Dev/staging: news article and event-registration manager
   components/
-    AppShell.tsx                    # Top bar + collapsible sidebar/rail nav + mobile drawer (client); layout.tsx fetches pledge counts itself and passes them in
+    AppShell.tsx                    # Top bar + collapsible sidebar/rail nav + mobile drawer (client)
     Footer.tsx                      # Footer with Pages / Resources / Contact columns
     Hero.tsx                        # Homepage hero section with CTA
-    PledgeCounter.tsx               # Live pledge stats (server)
     NewsCarousel.tsx                # Horizontal news article carousel (server)
     KidsCallout.tsx                 # 3-card callout linking to research sub-pages
-    BadgeShare.tsx                  # Social sharing for pledge badges (client)
+    NewsletterSignup.tsx            # Single opt-in mailing-list form (client), used on /join, /events, /grow
     Accordion.tsx                   # Reusable Headless UI disclosure component
     HelpYourselfAccordion.tsx       # Accordion content for /help-yourself
     Logo.tsx                        # Brand logo component (variant + height, clear-space)
@@ -151,10 +148,10 @@ public/
 - Avoid em dashes (—) in copy. They have become a recognizable marker of AI-generated text and the site's voice should feel human and personal. Use commas, colons, semicolons, parentheses, or restructured sentences instead.
 
 ### Current State
-- Database: Supabase PostgreSQL — see the Database Schema section below for the full table list (`pledges`, `news_articles`, `events`, `event_registrations`, `email_drafts`, `newsletter_subscribers`)
+- Database: Supabase PostgreSQL — see the Database Schema section below for the full table list (`pledges` (legacy, unused), `news_articles`, `events`, `event_registrations`, `email_drafts`, `newsletter_subscribers`)
 - Auth: Supabase Auth (password-based) protects `/add-news`, `/dev`, `/events/add`, `/events/email`, `/events/email/preview`, and `/admin/newsletter` via `middleware.ts`; `createServerAuthClient()` in `lib/supabase-auth.ts` handles SSR cookie-based sessions
-- Email: Resend sends pledge verification emails and contact form messages, all from `hello@disconnectmadison.org`
-- Bot protection: Cloudflare Turnstile on pledge and contact forms; honeypot field on pledge form
+- Email: Resend sends the mailing-list welcome email, newsletter and event broadcasts, event registration emails and contact form messages, all from `hello@disconnectmadison.org`
+- Bot protection: honeypot field plus email validation on the mailing-list form. No Turnstile (it is not used anywhere).
 - OG/Twitter metadata is complete in `lib/metadata.ts`
 - All pages are fully implemented
 
@@ -174,7 +171,7 @@ graph TB
     subgraph Vercel["Vercel"]
         Middleware["middleware.ts\nAuth guard"]
         subgraph App["Next.js App Router"]
-            Public["Public Pages\n/, /learn, /pledge, /quiz\n/donate, /events, etc."]
+            Public["Public Pages\n/, /learn, /join, /quiz\n/donate, /events, etc."]
             Protected["Protected Pages\n/add-news, /dev, /events/add,\n/events/email, /admin/newsletter"]
             Actions["lib/actions.ts\nServer Actions"]
         end
@@ -182,7 +179,6 @@ graph TB
 
     Supabase[("Supabase\nPostgreSQL + Auth")]
     Resend["Resend\nEmail API"]
-    Turnstile["Cloudflare\nTurnstile"]
     Wayback["Wayback Machine\n(non-blocking archival)"]
 
     Visitor --> Public
@@ -193,7 +189,6 @@ graph TB
     Protected --> Actions
     Actions --> Supabase
     Actions --> Resend
-    Public --> Turnstile
     Actions -.->|"non-blocking"| Wayback
 ```
 
@@ -204,7 +199,7 @@ All tables below are live and migrated. A Supabase MCP server (`.mcp.json`, scop
 ```mermaid
 erDiagram
     pledges {
-        uuid id PK
+        uuid id PK "LEGACY: retired Dec 2026, kept for history, nothing reads it"
         text email
         text pledge_action "reduce_screen_time|take_a_break|quit_for_good"
         boolean confirmed

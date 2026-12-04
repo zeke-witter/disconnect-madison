@@ -229,7 +229,7 @@ export default function Page() {
                         If you want to do something tangible: know what your region&apos;s data center development looks like and who is deciding it. Talk to people who depend on the Lakes. And reduce the demand signal you personally send to platforms that have externalized these costs onto your watershed.
                     </p>
                     <p>
-                        <Link href="/pledge" className="underline text-(--accent) hover:text-(--accent-hover)">Take the pledge</Link>: reduce your use, step away, or quit for good.
+                        Start with your own use: the <Link href="/help-yourself" className="underline text-(--accent) hover:text-(--accent-hover)">How to Reduce</Link> guide covers cutting back, and <Link href="/before-you-go" className="underline text-(--accent) hover:text-(--accent-hover)">How to Quit</Link> covers leaving platforms for good.
                     </p>
                 </div>
             </section>

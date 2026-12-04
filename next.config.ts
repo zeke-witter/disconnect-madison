@@ -41,6 +41,15 @@ const nextConfig: NextConfig = {
     async headers() {
         return [{ source: '/(.*)', headers: securityHeaders }];
     },
+    async redirects() {
+        // The pledge system was retired in favour of the mailing list. Old
+        // /pledge links live on printed flyers and shared badge posts, and
+        // /verify links sit in past verification emails, so keep them working.
+        return [
+            { source: '/pledge', destination: '/join', permanent: true },
+            { source: '/verify', destination: '/join', permanent: true },
+        ];
+    },
 };
 
 export default nextConfig;

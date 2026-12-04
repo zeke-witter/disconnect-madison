@@ -163,7 +163,7 @@ export default function BeforeYouGoPage() {
                             <strong>YouTube:</strong> deleting your channel removes it permanently but leaves your Google account intact. If you want to delete your Google account entirely, that&apos;s a separate step. <strong>WhatsApp:</strong> account deletion is immediate and wipes your message history from the app, so export any conversations you want to keep first.
                         </p>
                         <p className="pt-2">
-                            Ready to make it official? <Link href="/pledge">Take the 10-day pledge →</Link>
+                            Want company along the way? <Link href="/join">Join the mailing list</Link> to hear about local events and meetups.
                         </p>
                     </div>
                 </section>

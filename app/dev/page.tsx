@@ -1,20 +1,12 @@
 import {
-    getAllPledgesAction, deletePledgeAction,
     getAllNewsArticlesAction, deleteNewsArticleAction, deleteAllNewsArticlesAction,
     getAllEventRegistrationsAction, deleteEventRegistrationAction, deleteAllEventRegistrationsAction,
 } from '@/lib/actions';
 import LogoutButton from '@/app/components/LogoutButton';
 
-const PLEDGE_LABELS: Record<string, string> = {
-    reduce_screen_time: 'Reduce screen time',
-    take_a_break: 'Step away',
-    quit_for_good: 'Quit for good',
-};
-
 export default async function Page() {
     const canDelete = !process.env.VERCEL_ENV;
-    const [pledges, articles, registrations] = await Promise.all([
-        getAllPledgesAction(),
+    const [articles, registrations] = await Promise.all([
         getAllNewsArticlesAction(),
         getAllEventRegistrationsAction(),
     ]);
@@ -29,58 +21,6 @@ export default async function Page() {
                     <LogoutButton />
                 </div>
             </div>
-
-            {/* Pledges */}
-            <section className="mb-16" aria-labelledby="pledges-heading">
-                <div className="flex items-center justify-between mb-4">
-                    <h2 id="pledges-heading" className="font-display text-3xl">Pledges</h2>
-                </div>
-
-                {pledges.length === 0 ? (
-                    <p className="text-(--muted)">No pledges in the database.</p>
-                ) : (
-                    <table className="w-full text-sm border-collapse">
-                        <thead>
-                            <tr className="border-b border-(--accent-muted) text-left text-(--muted)">
-                                <th className="pb-2 pr-4 font-medium">Email</th>
-                                <th className="pb-2 pr-4 font-medium">Pledge</th>
-                                <th className="pb-2 pr-4 font-medium">Confirmed</th>
-                                <th className="pb-2 pr-4 font-medium">Created</th>
-                                <th className="pb-2 font-medium"></th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {pledges.map((pledge) => (
-                                <tr key={pledge.id} className="border-b border-(--accent-muted)/30">
-                                    <td className="py-3 pr-4">{pledge.email}</td>
-                                    <td className="py-3 pr-4">{PLEDGE_LABELS[pledge.pledge_action] ?? pledge.pledge_action}</td>
-                                    <td className="py-3 pr-4">
-                                        <span className={`font-bold ${pledge.confirmed ? 'text-(--muted)' : 'text-(--muted)'}`}>
-                                            {pledge.confirmed ? 'Yes' : 'No'}
-                                        </span>
-                                    </td>
-                                    <td className="py-3 pr-4 text-(--muted)">
-                                        {new Date(pledge.created_at).toLocaleString()}
-                                    </td>
-                                    {canDelete && (
-                                        <td className="py-3">
-                                            <form action={deletePledgeAction}>
-                                                <input type="hidden" name="id" value={pledge.id} />
-                                                <button
-                                                    type="submit"
-                                                    className="text-(--accent) hover:underline cursor-pointer"
-                                                >
-                                                    Delete
-                                                </button>
-                                            </form>
-                                        </td>
-                                    )}
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                )}
-            </section>
 
             {/* Event Registrations */}
             <section className="mb-16" aria-labelledby="registrations-heading">

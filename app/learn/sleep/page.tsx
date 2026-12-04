@@ -173,7 +173,7 @@ export default function Page() {
                     Full citations for every study referenced on this page are available on the{" "}
                     <Link href="/sources" className="underline">Sources page</Link>.{" "}
                     Ready to make a change?{" "}
-                    <Link href="/pledge" className="underline">Take the pledge</Link>.
+                    <Link href="/help-yourself" className="underline">Start with the How to Reduce guide</Link>.
                 </p>
             </section>
 

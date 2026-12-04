@@ -32,7 +32,7 @@ Five brand colors, light-only theme (Cream dominant background, Forest dominant 
 
 **Token rule:** use `--accent-muted` (Fern) only for large secondary headings (`text-2xl`+), borders, and icons. For muted/supporting/caption text use `--muted` (Forest tint), which passes AA at any size.
 
-**Known exception:** the homepage "quit for good" pledge count renders in Blush (2.22, below AA) as a deliberate brand accent on a very large display number. It is the one intentional contrast exception; revisit if accessibility requirements tighten.
+**No current exceptions.** (The one former exception, the homepage pledge count rendered in Blush, was removed with the pledge system in December 2026.)
 
 ---
 

@@ -8,14 +8,12 @@ Route is auth-gated by `middleware.ts`. Requires an active Supabase session.
 
 ## What It Does
 
-- Lists all pledges with email, type, confirmation status, created date; delete individual pledges (no "delete all" button for pledges, unlike the other two sections)
 - Lists all news articles; delete individual articles or wipe all articles
 - Lists all event registrations across all events; delete individual registrations or wipe all registrations
 
 ## Server Actions Used
 
 All called from `lib/actions.ts`. Delete actions check `if (process.env.VERCEL_ENV) return;` to no-op in production:
-- `getAllPledgesAction()` / `deletePledgeAction(formData)`
 - `getAllNewsArticlesAction()` / `deleteNewsArticleAction(formData)` / `deleteAllNewsArticlesAction()`
 - `getAllEventRegistrationsAction()` / `deleteEventRegistrationAction(formData)` / `deleteAllEventRegistrationsAction()`
 

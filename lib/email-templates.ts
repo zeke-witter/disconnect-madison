@@ -44,7 +44,7 @@ function htmlToPlainText(html: string): string {
         .replace(/<br\s*\/?>/g, '\n')
         .replace(/<[^>]+>/g, '')
         .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"').replace(/&#039;/g, "'").replace(/&rsquo;/g, "'")
+        .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&rsquo;/g, "'")
         .replace(/\n{3,}/g, '\n\n')
         .trim();
 }
@@ -153,6 +153,31 @@ export function buildNewsletterEmail(p: NewsletterEmailParams): { subject: strin
     return { subject: p.subject, html, text };
 }
 
+/**
+ * Welcome email sent once, right after someone joins the mailing list through
+ * subscribeToNewsletterAction (single opt-in). Sent with resend.emails.send,
+ * where Resend's {{{RESEND_UNSUBSCRIBE_URL}}} merge tag never resolves, so it
+ * carries no unsubscribe link and instead invites a reply to be removed.
+ * Every later broadcast has a real unsubscribe link.
+ */
+export function buildWelcomeEmail(): { subject: string; html: string; text: string } {
+    const site = 'https://disconnectmadison.org';
+    return buildNewsletterEmail({
+        subject: "You're on the Disconnect Madison mailing list",
+        previewText: 'Thanks for joining. Here is what to expect, and a few places to start.',
+        bodyMarkdown: [
+            '## Thanks for joining',
+            "You're on the Disconnect Madison mailing list. We only send email when there's something worth your time: local events, big announcements, and ways to get involved. No daily digests, and we never share your address.",
+            'A few places to start in the meantime:',
+            `- [How to Reduce](${site}/help-yourself): practical strategies for cutting back`,
+            `- [Upcoming events](${site}/events): come meet people in person`,
+            `- [Take the quiz](${site}/quiz): ten questions about how social media is affecting you`,
+            "If you didn't sign up, or you change your mind, just reply to this email and we'll take you off the list. Every newsletter also has an unsubscribe link at the bottom.",
+        ].join('\n\n'),
+        includeUnsubscribe: false,
+    });
+}
+
 type EventRegistrantEmailParams = {
     subject: string;
     bodyMarkdown: string;
@@ -253,7 +278,7 @@ export function buildEventAnnouncementEmail(event: {
         `View event details: ${eventUrl}`,
         '',
         '---',
-        "You're receiving this because you signed the Disconnect Madison pledge and opted in to updates.",
+        "You're receiving this because you signed up for updates from Disconnect Madison.",
         'Unsubscribe: {{{RESEND_UNSUBSCRIBE_URL}}}',
     ].join('\n');
 
@@ -280,7 +305,7 @@ export function buildEventAnnouncementEmail(event: {
           </table>
           <hr style="border:none;border-top:1px solid #eee;margin:0 0 20px 0;">
           <p style="font-size:12px;color:#bbb;margin:0;line-height:1.6;">
-            You&rsquo;re receiving this because you signed the Disconnect Madison pledge and opted in to updates.
+            You&rsquo;re receiving this because you signed up for updates from Disconnect Madison.
             <br><a href="{{{RESEND_UNSUBSCRIBE_URL}}}" style="color:#bbb;">Unsubscribe</a>
           </p>
         </td></tr>

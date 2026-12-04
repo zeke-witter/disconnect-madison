@@ -13,9 +13,9 @@ app/
       page.tsx          → /learn/kids
 ```
 
-**`layout.tsx`** wraps child routes. The root `app/layout.tsx` provides the global shell: fonts, `<AppShell>` (fetches pledge counts itself via `getPledgesAction()` and passes them in), `<main>`, and `<Footer>`.
+**`layout.tsx`** wraps child routes. The root `app/layout.tsx` provides the global shell: fonts, `<AppShell>`, `<main>`, and `<Footer>`.
 
-**`layout.tsx` in sub-routes** is used only for metadata (title, description, canonical). It does not add visual structure. Example: `app/pledge/layout.tsx`.
+**`layout.tsx` in sub-routes** is used only for metadata (title, description, canonical). It does not add visual structure. Example: `app/quiz/layout.tsx`.
 
 ## Server vs Client Components
 
@@ -28,7 +28,7 @@ Server Actions live in `lib/actions.ts` with `'use server'`. They are called fro
 
 ## Root Layout Details (`app/layout.tsx`)
 
-- `export const dynamic = 'force-dynamic'` disables static caching globally (required for live pledge counts in `AppShell`)
+- `export const dynamic = 'force-dynamic'` disables static caching globally. Several pages read Supabase at request time (homepage `NewsCarousel`, `/events`, `/news`) and would otherwise be frozen at build. (It originally existed for the live pledge count, which is gone.)
 - Fonts: the three brand faces via `next/font/local` (see BRAND.md) — Built Titling → `--font-display`, Raleway (variable) → `--font-body`, Sue Ellen Francisco → `--font-accent`. Body defaults to `--font-body`.
 - Light-only theme: no dark mode, no theme-init script, no `data-theme` toggle (all removed in the brand overhaul).
 - Main content area: `<main id="main-content">` with horizontal padding at `px-4 sm:px-8 lg:px-16`
@@ -115,26 +115,27 @@ Links with `target="_blank"` and `href` starting with `http` (not `disconnectmad
 
 | Route | Type | Notes |
 |---|---|---|
-| `/` | Server | PledgeCounter, Hero, KidsCallout, NewsCarousel |
+| `/` | Server | Hero, KidsCallout, NewsCarousel |
 | `/about` | Server | Founder story |
 | `/add-news` | Client | Admin-only, auth-gated |
 | `/admin/events` | Server | Legacy route, just `redirect()`s to `/events/add` |
 | `/admin/newsletter` | Server (mixed) | Newsletter compose/test/broadcast (`NewsletterComposer`, client), auth-gated |
 | `/before-you-go` | Server | Guide for deactivating/deleting |
 | `/breathe` | Server (mixed) | Breathing + grounding exercises, client subcomponents |
-| `/contact` | Client | Contact form, Turnstile |
-| `/dev` | Client | Dev/staging pledge, article, and event-registration manager, auth-gated |
+| `/contact` | Client | Contact form |
+| `/dev` | Client | Dev/staging article and event-registration manager, auth-gated |
 | `/donate` | Client | Give Lively widget + PayPal |
-| `/events` | Server | Public event list (upcoming/past) |
+| `/events` | Server | Public event list (upcoming/past), embedded `NewsletterSignup` (`events-page`) |
 | `/events/[slug]` | Server (mixed) | Public event detail; `EventRegistration` (client) renders top/bottom Register buttons + a modal `RegisterForm` when registration is required |
 | `/events/add` | Server (mixed) | Admin event editor (`EventsManager`, client), auth-gated |
 | `/events/cancel` | Server | Token-based self-service registration cancellation |
 | `/events/email` | Server (mixed) | View/edit/send/delete announcement drafts (`EmailManager`/`DraftEditor`, client), auth-gated |
 | `/events/email/preview` | Server (mixed) | Preview/test-send the base announcement template for any published event, auth-gated |
 | `/faq` | Server | Accordion Q&A, Headless UI |
-| `/grow` | Server | Flyer downloads, donation link |
+| `/grow` | Server | Word of mouth, ideas/contact, embedded `NewsletterSignup` (`grow-page`), flyer downloads (last) |
 | `/grow/flyer-locations` | Server | Map of flyer placement spots |
 | `/help-yourself` | Server | Practical guide with accordion |
+| `/join` | Server | Mailing-list sign-up (`NewsletterSignup`, `join-page`). `/pledge` and `/verify` redirect here |
 | `/internship-2026` | Server (mixed) | Tanisha Pathan profile, social template carousel, sticker carousel |
 | `/learn` | Server (mixed) | Research overview hub, `LearnGrid` (client): filterable card grid + modal |
 | `/learn/attention` | Server | Attention & focus research |
@@ -148,8 +149,6 @@ Links with `target="_blank"` and `href` starting with `http` (not `disconnectmad
 | `/login` | Client | Admin login |
 | `/news` | Server | News article archive |
 | `/parents` | Server | Guide for parents |
-| `/pledge` | Client | Pledge form |
 | `/quiz` | Client | Self-reflection quiz |
 | `/sources` | Server | Academic citations |
 | `/style-guide` | Server | Internal brand reference (noindex): colors, type, logos, buttons |
-| `/verify` | Server | Email verification + badge share |

@@ -23,7 +23,7 @@ export default function Page() {
                     Our aim is simply to <span className="font-bold">help people</span> by reducing that dependency through intentional choice and solidarity.
                 </p>
                 <p>
-                    The pledge at the center of this project is voluntary and self-directed. We hope you&apos;ll join us in working toward a culture where we spend our most valuable resource (our time) in the real world, rather than the digital one.
+                    Everything here is voluntary and self-directed. There&apos;s no purity test and no right amount. We hope you&apos;ll join us in working toward a culture where we spend our most valuable resource (our time) in the real world, rather than the digital one.
                 </p>
             </section>
 
@@ -78,7 +78,7 @@ export default function Page() {
 
             <section className="w-full mb-8 text-center">
                 <p className="text-lg text-(--muted) mb-4">
-                    If any of this resonates with you, consider taking the <Link href="/pledge">pledge</Link>.
+                    If any of this resonates with you, <Link href="/join">join the mailing list</Link> or come to one of our <Link href="/events">events</Link>.
                 </p>
                 <p className="text-lg text-(--muted)">
                     If you&apos;ve already stepped away and want to share your story, we&apos;d love to hear it. <Link href="/contact" className="underline text-(--muted)">Send us a message</Link>.

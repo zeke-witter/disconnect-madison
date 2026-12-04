@@ -24,8 +24,8 @@ const GROUPS: NavGroup[] = [
         ],
     },
     {
-        key: 'act', label: 'Take Action', href: '/pledge', items: [
-            { label: 'Take the Pledge', href: '/pledge' },
+        key: 'act', label: 'Take Action', href: '/join', items: [
+            { label: 'Join Our Mailing List', href: '/join' },
             { label: 'Take the Quiz', href: '/quiz' },
             { label: 'How to Reduce', href: '/help-yourself' },
             { label: 'How to Quit', href: '/before-you-go' },
@@ -61,7 +61,7 @@ function Chevron({ open }: { open: boolean }) {
     return <svg {...iconProps} width={16} height={16} className={`shrink-0 transition-transform ${open ? 'rotate-180' : ''}`}><path d="m6 9 6 6 6-6" /></svg>;
 }
 
-export default function AppShell({ totalPledges, children }: { totalPledges?: number; children: React.ReactNode }) {
+export default function AppShell({ children }: { children: React.ReactNode }) {
     const pathname = usePathname();
     const [rail, setRail] = useState(false);
     const [mobileOpen, setMobileOpen] = useState(false);
@@ -179,15 +179,10 @@ export default function AppShell({ totalPledges, children }: { totalPledges?: nu
                         <Link href="/" aria-label="Disconnect Madison home" className="inline-flex items-center">
                             <Logo variant="inverted" height={36} alt="Disconnect Madison" bare priority />
                         </Link>
-                        {totalPledges != null && (
-                            <span className="hidden lg:inline text-base font-display text-(--on-accent)/60">
-                                {totalPledges.toLocaleString()} {totalPledges === 1 ? 'pledge' : 'pledges'}
-                            </span>
-                        )}
                     </div>
                     <div className="flex items-center gap-2 sm:gap-3 font-display text-lg sm:text-xl">
                         <Link href="/donate" className="border border-lime/70 text-lime px-3 sm:px-4 py-1.5 rounded-sm hover:border-lime hover:bg-lime/10 transition-colors">Donate</Link>
-                        <Link href="/pledge" className="bg-cta text-on-cta hover:bg-cta-hover px-3 sm:px-4 py-1.5 rounded-sm transition-colors">Pledge<span className="hidden sm:inline"> Today</span></Link>
+                        <Link href="/join" className="bg-cta text-on-cta hover:bg-cta-hover px-3 sm:px-4 py-1.5 rounded-sm transition-colors">Join<span className="hidden sm:inline"> Our Mailing List</span></Link>
                     </div>
                 </nav>
             </header>

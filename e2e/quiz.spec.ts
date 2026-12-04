@@ -5,7 +5,7 @@ async function answerAllWith(page: Page, optionIndex: number) {
     for (let i = 0; i < 10; i++) {
         await page.getByRole('radio').nth(optionIndex).click();
         if (i < 9) {
-            await page.getByRole('button', { name: 'Next' }).click();
+            await page.getByRole('button', { name: 'Next', exact: true }).click();
         } else {
             await page.getByRole('button', { name: 'See my results' }).click();
         }
@@ -23,17 +23,17 @@ test.describe('Quiz flow', () => {
     });
 
     test('Next button is disabled until an answer is selected', async ({ page }) => {
-        await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled();
+        await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeDisabled();
     });
 
     test('Next button enables after selecting an answer', async ({ page }) => {
         await page.getByRole('radio').first().click();
-        await expect(page.getByRole('button', { name: 'Next' })).toBeEnabled();
+        await expect(page.getByRole('button', { name: 'Next', exact: true })).toBeEnabled();
     });
 
     test('advances to question 2 and shows Previous button', async ({ page }) => {
         await page.getByRole('radio').first().click();
-        await page.getByRole('button', { name: 'Next' }).click();
+        await page.getByRole('button', { name: 'Next', exact: true }).click();
         await expect(page.getByText('Question 2 of 10')).toBeVisible();
         await expect(page.getByRole('button', { name: /Previous/ })).toBeVisible();
     });
@@ -41,7 +41,7 @@ test.describe('Quiz flow', () => {
     test('Previous restores the prior answer', async ({ page }) => {
         // Select the 2nd option on Q1, advance
         await page.getByRole('radio').nth(1).click();
-        await page.getByRole('button', { name: 'Next' }).click();
+        await page.getByRole('button', { name: 'Next', exact: true }).click();
         // Make a selection on Q2, then go back
         await page.getByRole('radio').nth(2).click();
         await page.getByRole('button', { name: /Previous/ }).click();
@@ -53,7 +53,7 @@ test.describe('Quiz flow', () => {
     test('last question shows "See my results" button', async ({ page }) => {
         for (let i = 0; i < 9; i++) {
             await page.getByRole('radio').first().click();
-            await page.getByRole('button', { name: 'Next' }).click();
+            await page.getByRole('button', { name: 'Next', exact: true }).click();
         }
         await expect(page.getByRole('button', { name: 'See my results' })).toBeVisible();
         await expect(page.getByText('Question 10 of 10')).toBeVisible();

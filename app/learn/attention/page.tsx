@@ -150,7 +150,7 @@ export default function Page() {
                         Cal Newport, a computer science professor and author who has written extensively on deep work, argues that the capacity for sustained, uninterrupted concentration is one of the most valuable skills a person can cultivate, and one of the most threatened. The things people report as most meaningful and satisfying, producing something, learning something difficult, being fully present with another person, tend to require the ability to hold attention on one thing long enough for genuine engagement to occur. Shallow, fragmented attention produces shallow, fragmented experience.
                     </p>
                     <p>
-                        The good news is that attention is trainable. People who deliberately create conditions for sustained focus, putting the phone in another room, working in sessions without notifications, building a practice of reading physical books, tend to report that the capacity recovers. It does not happen immediately, but it happens faster than most people expect. The <Link href="/help-yourself" className="underline text-(--accent) hover:text-(--accent-hover)">How to Reduce</Link> guide has practical strategies for making the change stick, and the <Link href="/pledge" className="underline text-(--accent) hover:text-(--accent-hover)">pledge</Link> is a way to commit to starting.
+                        The good news is that attention is trainable. People who deliberately create conditions for sustained focus, putting the phone in another room, working in sessions without notifications, building a practice of reading physical books, tend to report that the capacity recovers. It does not happen immediately, but it happens faster than most people expect. The <Link href="/help-yourself" className="underline text-(--accent) hover:text-(--accent-hover)">How to Reduce</Link> guide has practical strategies for making the change stick. If you want company along the way, <Link href="/join" className="underline text-(--accent) hover:text-(--accent-hover)">join the mailing list</Link> to hear about local events and meetups.
                     </p>
                 </div>
             </section>
@@ -161,7 +161,7 @@ export default function Page() {
                     Full citations for every study referenced on this page are available on the{" "}
                     <Link href="/sources" className="underline">Sources page</Link>.{" "}
                     Ready to make a change?{" "}
-                    <Link href="/pledge" className="underline">Take the pledge</Link>.
+                    <Link href="/help-yourself" className="underline">Start with the How to Reduce guide</Link>.
                 </p>
             </section>
 

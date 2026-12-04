@@ -4,7 +4,7 @@ import { Accordion, AccordionItem } from "@/app/components/Accordion";
 
 export const metadata: Metadata = {
     title: "Frequently Asked Questions",
-    description: "Common questions about Disconnect Madison, the pledge, and what it means to step back from algorithm-driven social media.",
+    description: "Common questions about Disconnect Madison, the mailing list, and what it means to step back from algorithm-driven social media.",
     alternates: { canonical: "/faq" },
 };
 
@@ -17,7 +17,7 @@ export default function Page() {
                     Frequently asked questions
                 </h1>
                 <p className="text-lg text-(--muted)">
-                    Questions about the project, the pledge, and what it all means. If something isn&apos;t covered here, <Link href="/contact">reach out</Link>.
+                    Questions about the project, how to get involved, and what it all means. If something isn&apos;t covered here, <Link href="/contact">reach out</Link>.
                 </p>
             </section>
 
@@ -86,21 +86,9 @@ export default function Page() {
                     </p>
                 </AccordionItem>
 
-                <AccordionItem title="Why pledge? Can't I just try to cut back on my own?">
-                    <p className="mb-4">
-                        You absolutely can. A pledge is a tool, not a requirement.
-                    </p>
-                    <p className="mb-4">
-                        What a pledge adds is intentionality and, if you share it, a layer of accountability. Making a commitment, especially a public one, meaningfully increases the likelihood of following through. That&apos;s not just intuition; it&apos;s a consistent finding in behavioral research on habit change.
-                    </p>
+                <AccordionItem title="How is my email address used if I join the mailing list?">
                     <p>
-                        There&apos;s also a social dimension. When you share your pledge, you open a door for the people around you to reflect on their own habits. You don&apos;t have to evangelize. You just have to say: <span className="italic">I did this, and here&apos;s why.</span> That kind of quiet modeling is one of the most effective ways behavior change spreads through communities.
-                    </p>
-                </AccordionItem>
-
-                <AccordionItem title="How is my email address used when I take the pledge?">
-                    <p>
-                        Your email is used only to verify your pledge, to confirm it was submitted by a real person and to prevent duplicate submissions. You&apos;ll receive one confirmation email. If you opt in to our mailing list on the pledge form, we&apos;ll occasionally send updates about local events, major announcements, and volunteer opportunities. Your address is never shared with anyone and we won&apos;t contact you for any other reason.
+                        If you <Link href="/join">join the mailing list</Link>, we&apos;ll occasionally send updates about local events, major announcements, and volunteer opportunities. Your address is never shared or sold, and we won&apos;t contact you for any other reason. Every email has an unsubscribe link, and one click takes you off the list.
                     </p>
                 </AccordionItem>
 
@@ -124,7 +112,7 @@ export default function Page() {
                         There&apos;s also something worth naming in the framing itself. The claim that certain groups of people are uniquely incapable of being more intentional about their screen time isn&apos;t an argument made in their defense. It&apos;s a low expectation dressed up as one. And it happens to be an argument the platforms themselves would gladly make, since their business models depend on maximizing time-on-app across every demographic.
                     </p>
                     <p>
-                        Disconnect Madison isn&apos;t asking anyone to delete accounts or give up communities they rely on. The most common pledge is simply to reduce screen time. That doesn&apos;t require cutting off a single real resource. If the argument is that some people have legitimate reasons to stay on certain platforms, we agree completely. If the argument is that those people therefore can&apos;t benefit from being more intentional about how they use them, we don&apos;t.
+                        Disconnect Madison isn&apos;t asking anyone to delete accounts or give up communities they rely on. For most people, the change is simply reducing screen time. That doesn&apos;t require cutting off a single real resource. If the argument is that some people have legitimate reasons to stay on certain platforms, we agree completely. If the argument is that those people therefore can&apos;t benefit from being more intentional about how they use them, we don&apos;t.
                     </p>
                 </AccordionItem>
 

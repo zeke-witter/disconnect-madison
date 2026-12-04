@@ -5,16 +5,16 @@ import Logo from "@/app/components/Logo";
 
 export const metadata: Metadata = {
     title: "Links",
-    description: "Disconnect Madison — take the pledge, join an event, take the quiz, and more.",
+    description: "Join the Disconnect Madison mailing list, come to an event, take the quiz, and more.",
     alternates: { canonical: "/links" },
     robots: { index: false },
 };
 
 const LINKS = [
     {
-        href: "/pledge",
-        label: "Take the Pledge",
-        sub: "10 days. Your terms. You've got this.",
+        href: "/join",
+        label: "Join Our Mailing List",
+        sub: "Events, news, and support. No spam.",
         aClass: "bg-cta hover:bg-cta-hover",
         spanClass: "",
     },

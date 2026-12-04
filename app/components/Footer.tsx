@@ -29,7 +29,6 @@ export default function Footer() {
                             <li><a href="/about">About</a></li>
                             <li><a href="/internship-2026">Internship 2026</a></li>
                             <li><Link href="/events">Events</Link></li>
-                            <li><a href="/pledge">Take the Pledge</a></li>
                             <li><a href="/before-you-go">How to quit</a></li>
                             <li><a href="/sources">Sources</a></li>
                             <li><a href="/news">News archive</a></li>
@@ -50,7 +49,7 @@ export default function Footer() {
                             <li><a href="/contact">Contact us</a></li>
                             <li><a href="/grow">Help us grow</a></li>
                             <li><a href="/donate">Donate</a></li>
-                            <li><a href="/pledge">Join our mailing list</a></li>
+                            <li><a href="/join">Join our mailing list</a></li>
                         </ul>
                     </div>
                 </div>

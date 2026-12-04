@@ -7,11 +7,11 @@ All components here are shared across multiple pages. Page-specific components (
 ### Navigation & Layout
 
 **`AppShell.tsx`** — Client Component (`'use client'`)
-- Props: `totalPledges?: number`, `children`. `app/layout.tsx` fetches the count itself via `getPledgesAction()` and passes it in (this is why the root layout sets `force-dynamic`) — there's no separate wrapper component.
+- Props: `children`. Rendered directly by `app/layout.tsx`; there's no separate wrapper component.
 - Nav model is a `GROUPS` array (`learn`, `act`, `events`, `about`), each with an icon (`GroupIcon`) and a flat list of sub-links; edit `GROUPS` to add/move routes rather than hand-editing markup.
 - Desktop (`lg:` and up): a collapsible left sidebar (`aside`), togglable between a full 64-wide nav and a 16-wide icon-only "rail" (`renderRailNav()` vs `renderFullNav()`), state held in local `rail` state.
 - Mobile (below `lg:`): a hamburger button opens a full-screen drawer (`fixed inset-0 z-50`) with the same `GROUPS` data.
-- Top bar shows the `inverted` `Logo` variant and the live pledge count (when `totalPledges` is provided).
+- Top bar shows the `inverted` `Logo` variant, a Donate ghost button, and the primary "Join Our Mailing List" CTA (just "Join" below `sm:`), linking to `/join`.
 - **When adding a route to the nav**, add it to `GROUPS` (both the rail icon set via `GroupIcon` if it's a new top-level group, and the `items` array if it's a sub-link).
 
 **`Footer.tsx`** — Server Component
@@ -22,13 +22,8 @@ All components here are shared across multiple pages. Page-specific components (
 ### Homepage Sections
 
 **`Hero.tsx`** — Server Component
-- Homepage hero: headline, 2 body paragraphs, PLEDGE TODAY + TAKE THE QUIZ CTA buttons, nonprofit disclaimer
-- The `#pledge-button` id is used in `globals.css` to exclude it from the default link styling.
-
-**`PledgeCounter.tsx`** — Server Component
-- Calls `getPledgesAction()` directly (no props)
-- Displays 3 counts: reduce / step away / quit for good
-- Uses `font-display` for numbers, `text-(--accent-muted)` for reduce count, `text-(--accent-emotional)` for quit count
+- Homepage hero: headline, 2 body paragraphs, JOIN OUR MAILING LIST (`/join`) + TAKE THE QUIZ CTA buttons, nonprofit disclaimer
+- The `#join-button` id is used in `globals.css` to exclude it from the default link styling.
 
 **`NewsCarousel.tsx`** — Server Component
 - Calls `getNewsArticlesAction()` (returns up to 10 articles)
@@ -53,21 +48,11 @@ All components here are shared across multiple pages. Page-specific components (
 - The accordion content sections for `/help-yourself`
 - Separated into its own client component so the page shell stays a Server Component
 
-**`BadgeShare.tsx`** — Client Component (`'use client'`)
-- Props: `pledgeAction: string` (`reduce_screen_time` | `take_a_break` | `quit_for_good`)
-- Displays the matching badge image (`/badges/badge-*.png`)
-- "Share your badge" button: uses Web Share API with file if supported, falls back to download
-- "Copy text" button: copies a pre-written share message to clipboard
-- Returns `null` for unknown pledge actions
-- Shown on `/verify` after successful pledge confirmation
-
-**`ReferralQuestion.tsx`** — Client Component (`'use client'`)
-- Props: `token: string` (the verification token, used to associate the answer with the pledge row)
-- Shows 5 referral source options as pill buttons
-- On select (non-other): immediately calls `submitReferralAction` server action
-- "Other" option shows a text input; submits on Enter or button click
-- Shows a thank-you message after submission
-- Shown on `/verify` after successful pledge confirmation
+**`NewsletterSignup.tsx`** — Client Component (`'use client'`)
+- Single opt-in mailing-list form; calls `subscribeToNewsletterAction` via `useActionState`
+- Props: `source?: string` (default `'website'`; a short slug matching `^[a-z0-9-]{1,40}$`, stored on the `newsletter_subscribers` row so we can tell which placement works), `buttonLabel?: string` (default `'Sign me up'`)
+- Hidden honeypot field `website`; on success swaps the form for a `role="status"` confirmation
+- Used on `/join` (`join-page`), `/events` (`events-page`) and `/grow` (`grow-page`). Use a new slug for any new placement.
 
 **`FlyerCarousel.tsx`** — Client Component (`'use client'`)
 - Exports type `Flyer = { file: string; name: string; description: string }`

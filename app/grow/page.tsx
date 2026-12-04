@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import FlyerCarousel, { type Flyer } from "@/app/components/FlyerCarousel";
+import NewsletterSignup from "@/app/components/NewsletterSignup";
 
 const colorFlyers: Flyer[] = [
     {
@@ -154,7 +155,29 @@ export default function Page() {
 
             <section aria-labelledby="tell-a-friend-heading" className="w-full mb-10">
                 <h2 id="tell-a-friend-heading" className="font-display text-4xl lg:text-5xl mb-3">Tell your friends</h2>
-                <p className="text-(--muted)">The single most important factor in our growth is word-of-mouth. Start a dialogue with people in your life. Tell them what you&apos;ve learned. Take the pledge together. <span className="font-bold">If you&apos;ve taken the pledge, share your badge on social media.</span> We recognize the irony, but sharing helps with accountability and encourages others to be brave. We aim to meet people where they are, and the people who stand to benefit most from being more intentional about their screen time are spending their time on Instagram, TikTok, Facebook, etc.</p>
+                <p className="text-(--muted)">The single most important factor in our growth is word-of-mouth. Start a dialogue with people in your life. Tell them what you&apos;ve learned. Make a change together. <span className="font-bold">If you&apos;re still on social media, tell people there what you&apos;re doing and why.</span> We recognize the irony, but sharing helps with accountability and encourages others to be brave. We aim to meet people where they are, and the people who stand to benefit most from being more intentional about their screen time are spending their time on Instagram, TikTok, Facebook, etc.</p>
+            </section>
+
+            <section aria-labelledby="ideas-heading" className="w-full mb-10">
+                <h2 id="ideas-heading" className="font-display text-4xl lg:text-5xl mb-3">
+                    Got an idea? Want to help?
+                </h2>
+                <p className="text-(--muted) mb-4">
+                    We&apos;re always open to new ideas, better ways to spread the message, partnerships, events, content, or anything else you think could move the needle. If you want to get involved in any capacity, we&apos;d love to hear from you.
+                </p>
+                <p className="mb-4">We&apos;re especially in need of assistance from graphic designers (can you tell?) and people with experience in community organizing.</p>
+                <p className="mb-6">
+                    <Link
+                        href="/contact"
+                        className="underline text-(--accent) hover:text-(--accent-hover)"
+                    >
+                        Send us a message through the contact form →
+                    </Link>
+                </p>
+                <p className="text-(--muted) mb-4">
+                    You can also join our mailing list to stay informed about events, volunteer opportunities, and major announcements.
+                </p>
+                <NewsletterSignup source="grow-page" />
             </section>
 
             <section aria-labelledby="flyers-heading" className="w-full mb-10">
@@ -189,27 +212,6 @@ export default function Page() {
                     Small enough to keep in your pocket or wallet. Hand one to someone in conversation, or leave a few somewhere people might pick them up. Click a card to open it as a PDF. No littering!
                 </p>
                 <FlyerCarousel flyers={cards} aspectRatio="3.5 / 2" />
-            </section>
-
-            <section aria-labelledby="ideas-heading" className="w-full mb-10">
-                <h2 id="ideas-heading" className="font-display text-4xl lg:text-5xl mb-3">
-                    Got an idea? Want to help?
-                </h2>
-                <p className="text-(--muted) mb-4">
-                    We&apos;re always open to new ideas, better ways to spread the message, partnerships, events, content, or anything else you think could move the needle. If you want to get involved in any capacity, we&apos;d love to hear from you.
-                </p>
-                <p className="mb-4">We&apos;re especially in need of assistance from graphic designers (can you tell?) and people with experience in community organizing.</p>
-                <p className="text-(--muted) mb-4">
-                    You can also join our mailing list to stay informed about events, volunteer opportunities, and major announcements. Just check the opt-in box when you take the pledge.
-                </p>
-                <p>
-                    <Link
-                        href="/contact"
-                        className="underline text-(--accent) hover:text-(--accent-hover)"
-                    >
-                        Send us a message through the contact form →
-                    </Link>
-                </p>
             </section>
 
         </div>

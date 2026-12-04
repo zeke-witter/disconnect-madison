@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 // ─── Hoisted mocks (must run before vi.mock factories) ───────────────────────
 
-const { mockBuilder, mockResendSend, mockResendContactsCreate, mockResendContactsList, mockGetUser } = vi.hoisted(() => {
+const { mockBuilder, mockResendSend, mockResendContactsCreate, mockResendContactsList, mockResendContactsRemove, mockGetUser } = vi.hoisted(() => {
     // Chainable Supabase query builder.
     // All methods return `b` itself so chains work.
     // insert() and limit() are terminal and return Promises.
@@ -25,10 +25,11 @@ const { mockBuilder, mockResendSend, mockResendContactsCreate, mockResendContact
     const mockResendSend = vi.fn().mockResolvedValue({ data: {}, error: null });
     const mockResendContactsCreate = vi.fn().mockResolvedValue({ data: {}, error: null });
     const mockResendContactsList = vi.fn().mockResolvedValue({ data: { data: [] }, error: null });
+    const mockResendContactsRemove = vi.fn().mockResolvedValue({ data: {}, error: null });
 
     const mockGetUser = vi.fn().mockResolvedValue({ data: { user: null } });
 
-    return { mockBuilder: b, mockResendSend, mockResendContactsCreate, mockResendContactsList, mockGetUser };
+    return { mockBuilder: b, mockResendSend, mockResendContactsCreate, mockResendContactsList, mockResendContactsRemove, mockGetUser };
 });
 
 // ─── Module mocks ─────────────────────────────────────────────────────────────
@@ -40,7 +41,7 @@ type MockResend = {
     contacts: {
         create: typeof mockResendContactsCreate;
         list: typeof mockResendContactsList;
-        remove: ReturnType<typeof vi.fn>;
+        remove: typeof mockResendContactsRemove;
     };
 };
 
@@ -48,11 +49,11 @@ vi.mock('resend', () => ({
     // Must be a regular function (not arrow) so `new Resend()` works
     Resend: function (this: MockResend) {
         this.emails = { send: mockResendSend };
-        this.contacts = { create: mockResendContactsCreate, list: mockResendContactsList, remove: vi.fn().mockResolvedValue({ data: {}, error: null }) };
+        this.contacts = { create: mockResendContactsCreate, list: mockResendContactsList, remove: mockResendContactsRemove };
     },
 }));
 
-vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), unstable_noStore: vi.fn() }));
+vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }));
 
 vi.mock('@/lib/supabase-auth', () => ({
     createServerAuthClient: vi.fn().mockResolvedValue({
@@ -63,10 +64,8 @@ vi.mock('@/lib/supabase-auth', () => ({
 // ─── Imports (after mocks) ────────────────────────────────────────────────────
 
 import {
-    submitPledgeAction,
+    subscribeToNewsletterAction,
     submitContactAction,
-    verifyPledgeAction,
-    getPledgesAction,
     addNewsArticleAction,
     getNewsArticlesAction,
     reconcileNewsletterAudienceAction,
@@ -79,11 +78,6 @@ function makeFormData(fields: Record<string, string>): FormData {
     for (const [key, value] of Object.entries(fields)) fd.append(key, value);
     return fd;
 }
-
-const VALID_PLEDGE_FIELDS = {
-    'pledgeAction[id]': 'reduce_screen_time',
-    email: 'user@example.com',
-};
 
 const VALID_CONTACT_FIELDS = {
     name: 'Alice',
@@ -117,57 +111,85 @@ beforeEach(() => {
     }));
 });
 
-// ─── submitPledgeAction ───────────────────────────────────────────────────────
+// ─── subscribeToNewsletterAction ──────────────────────────────────────────────
 
-describe('submitPledgeAction', () => {
-    it('returns fake success when honeypot field is filled', async () => {
-        const fd = makeFormData({ website: 'http://bot.example.com' });
-        const result = await submitPledgeAction({}, fd);
-        expect(result).toEqual({
-            success: true,
-            message: 'Please check your email to confirm your pledge.',
-        });
-    });
-
-    it('returns error when email is missing', async () => {
-        const fd = makeFormData({
-            'pledgeAction[id]': 'reduce_screen_time',
-        });
-        const result = await submitPledgeAction({}, fd);
-        expect(result).toEqual({ success: false, message: 'Missing required info.' });
-    });
-
-    it('returns error when email is invalid', async () => {
-        const fd = makeFormData({ ...VALID_PLEDGE_FIELDS, email: 'not-an-email' });
-        const result = await submitPledgeAction({}, fd);
-        expect(result).toEqual({ success: false, message: 'Please enter a valid email address.' });
-    });
-
-    it('returns error on Supabase unique constraint (23505)', async () => {
-        mockBuilder.insert.mockResolvedValueOnce({ data: null, error: { code: '23505' } });
-        const fd = makeFormData(VALID_PLEDGE_FIELDS);
-        const result = await submitPledgeAction({}, fd);
-        expect(result).toEqual({ success: false, message: 'You have already confirmed this pledge.' });
-    });
-
-    it('returns success and sends verification email on happy path', async () => {
-        const fd = makeFormData(VALID_PLEDGE_FIELDS);
-        const result = await submitPledgeAction({}, fd);
-        expect(result).toEqual({
-            success: true,
-            message: 'Please check your email to confirm your pledge.',
-            email: 'user@example.com',
-        });
-        expect(mockResendSend).toHaveBeenCalledOnce();
-        expect(mockResendSend).toHaveBeenCalledWith(
-            expect.objectContaining({ to: 'user@example.com' }),
-        );
-    });
-
-    it('does not add the contact to the Resend audience before confirmation', async () => {
-        const fd = makeFormData({ ...VALID_PLEDGE_FIELDS, newsletter_opt_in: 'true' });
-        await submitPledgeAction({}, fd);
+describe('subscribeToNewsletterAction', () => {
+    it('returns fake success when the honeypot is filled, without touching Supabase or Resend', async () => {
+        const fd = makeFormData({ website: 'http://bot.example.com', email: 'bot@example.com' });
+        const result = await subscribeToNewsletterAction({}, fd);
+        expect(result.success).toBe(true);
+        expect(mockBuilder.insert).not.toHaveBeenCalled();
         expect(mockResendContactsCreate).not.toHaveBeenCalled();
+        expect(mockResendSend).not.toHaveBeenCalled();
+    });
+
+    it('rejects a missing email', async () => {
+        const result = await subscribeToNewsletterAction({}, makeFormData({}));
+        expect(result).toEqual({ success: false, message: 'Please enter a valid email address.' });
+        expect(mockBuilder.insert).not.toHaveBeenCalled();
+    });
+
+    it('rejects an invalid email', async () => {
+        const result = await subscribeToNewsletterAction({}, makeFormData({ email: 'not-an-email' }));
+        expect(result.success).toBe(false);
+        expect(mockBuilder.insert).not.toHaveBeenCalled();
+    });
+
+    it('trims and lowercases the email and stores a valid source', async () => {
+        await subscribeToNewsletterAction({}, makeFormData({ email: '  Person@Example.COM ', source: 'events-page' }));
+        expect(mockBuilder.from).toHaveBeenCalledWith('newsletter_subscribers');
+        expect(mockBuilder.insert).toHaveBeenCalledWith({ email: 'person@example.com', source: 'events-page' });
+    });
+
+    it.each([
+        ['missing', undefined],
+        ['uppercase', 'Footer'],
+        ['spaces', 'join page'],
+        ['markup', '<script>'],
+        ['too long', 'a'.repeat(41)],
+    ])('falls back to source "website" when the source is %s', async (_label, source) => {
+        const fields: Record<string, string> = { email: 'person@example.com' };
+        if (source !== undefined) fields.source = source;
+        await subscribeToNewsletterAction({}, makeFormData(fields));
+        expect(mockBuilder.insert).toHaveBeenCalledWith({ email: 'person@example.com', source: 'website' });
+    });
+
+    it('adds a new subscriber to the Resend audience and sends one welcome email', async () => {
+        const result = await subscribeToNewsletterAction({}, makeFormData({ email: 'new@example.com', source: 'join-page' }));
+        expect(result).toEqual({ success: true, message: "You're on the list." });
+        expect(mockResendContactsCreate).toHaveBeenCalledWith({ audienceId: 'test-audience-id', email: 'new@example.com', unsubscribed: false });
+        expect(mockResendSend).toHaveBeenCalledTimes(1);
+        const sent = mockResendSend.mock.calls[0][0];
+        expect(sent.to).toBe('new@example.com');
+        expect(sent.replyTo).toBe('contact@example.com');
+        expect(sent.html).not.toContain('RESEND_UNSUBSCRIBE_URL');
+        expect(sent.text).not.toContain('RESEND_UNSUBSCRIBE_URL');
+        // Plain-text part has real apostrophes, not HTML entities
+        expect(sent.text).toContain("You're on the Disconnect Madison mailing list");
+        expect(sent.text).not.toMatch(/&#0?39;/);
+    });
+
+    it('treats a duplicate (23505) as success but skips Resend and the welcome email', async () => {
+        mockBuilder.insert.mockResolvedValueOnce({ data: null, error: { code: '23505', message: 'duplicate' } });
+        const result = await subscribeToNewsletterAction({}, makeFormData({ email: 'existing@example.com' }));
+        expect(result).toEqual({ success: true, message: "You're on the list." });
+        expect(mockResendContactsCreate).not.toHaveBeenCalled();
+        expect(mockResendSend).not.toHaveBeenCalled();
+    });
+
+    it('returns an error on any other Supabase failure', async () => {
+        mockBuilder.insert.mockResolvedValueOnce({ data: null, error: { code: '500', message: 'boom' } });
+        const result = await subscribeToNewsletterAction({}, makeFormData({ email: 'person@example.com' }));
+        expect(result.success).toBe(false);
+        expect(mockResendContactsCreate).not.toHaveBeenCalled();
+        expect(mockResendSend).not.toHaveBeenCalled();
+    });
+
+    it('still succeeds when Resend fails (audience add and welcome email are non-fatal)', async () => {
+        mockResendContactsCreate.mockRejectedValueOnce(new Error('resend down'));
+        mockResendSend.mockRejectedValueOnce(new Error('resend down'));
+        const result = await subscribeToNewsletterAction({}, makeFormData({ email: 'person@example.com' }));
+        expect(result.success).toBe(true);
     });
 });
 
@@ -198,101 +220,6 @@ describe('submitContactAction', () => {
         const result = await submitContactAction({}, fd);
         expect(result).toEqual({ success: true, message: 'Message sent. Thank you for reaching out.' });
         expect(mockResendSend).toHaveBeenCalledOnce();
-    });
-});
-
-// ─── verifyPledgeAction ───────────────────────────────────────────────────────
-
-describe('verifyPledgeAction', () => {
-    it('returns error when token is empty', async () => {
-        const result = await verifyPledgeAction('');
-        expect(result).toEqual({ success: false, message: 'Invalid verification link.' });
-    });
-
-    it('returns error when no rows updated (bad/used token)', async () => {
-        mockBuilder.then.mockImplementationOnce(
-            (resolve: (val: unknown) => void) =>
-                Promise.resolve({ data: [], error: null }).then(resolve),
-        );
-        const result = await verifyPledgeAction('bad-token');
-        expect(result).toEqual({
-            success: false,
-            message: 'This link is invalid or your pledge has already been confirmed.',
-        });
-    });
-
-    it('returns success when pledge is confirmed', async () => {
-        mockBuilder.then.mockImplementationOnce(
-            (resolve: (val: unknown) => void) =>
-                Promise.resolve({ data: [{ id: 'pledge-1' }], error: null }).then(resolve),
-        );
-        const result = await verifyPledgeAction('valid-token-uuid');
-        expect(result).toEqual({
-            success: true,
-            message: 'Your pledge has been confirmed. Thank you for disconnecting!',
-        });
-    });
-
-    it('adds the contact to the Resend audience once confirmed, only if opted in', async () => {
-        mockBuilder.then.mockImplementationOnce(
-            (resolve: (val: unknown) => void) =>
-                Promise.resolve({
-                    data: [{ id: 'pledge-1', pledge_action: 'reduce_screen_time', email: 'user@example.com', newsletter_opt_in: true }],
-                    error: null,
-                }).then(resolve),
-        );
-        await verifyPledgeAction('valid-token-uuid');
-        expect(mockResendContactsCreate).toHaveBeenCalledWith(
-            expect.objectContaining({ email: 'user@example.com', unsubscribed: false }),
-        );
-    });
-
-    it('does not add the contact when newsletter_opt_in is false', async () => {
-        mockBuilder.then.mockImplementationOnce(
-            (resolve: (val: unknown) => void) =>
-                Promise.resolve({
-                    data: [{ id: 'pledge-1', pledge_action: 'reduce_screen_time', email: 'user@example.com', newsletter_opt_in: false }],
-                    error: null,
-                }).then(resolve),
-        );
-        await verifyPledgeAction('valid-token-uuid');
-        expect(mockResendContactsCreate).not.toHaveBeenCalled();
-    });
-});
-
-// ─── getPledgesAction ─────────────────────────────────────────────────────────
-
-describe('getPledgesAction', () => {
-    it('returns correct counts from Supabase data', async () => {
-        mockBuilder.then.mockImplementationOnce(
-            (resolve: (val: unknown) => void) =>
-                Promise.resolve({
-                    data: [
-                        { pledge_action: 'reduce_screen_time' },
-                        { pledge_action: 'reduce_screen_time' },
-                        { pledge_action: 'take_a_break' },
-                        { pledge_action: 'quit_for_good' },
-                        { pledge_action: 'quit_for_good' },
-                        { pledge_action: 'quit_for_good' },
-                    ],
-                    error: null,
-                }).then(resolve),
-        );
-        const result = await getPledgesAction();
-        expect(result).toEqual({
-            reduce_screen_time: 2,
-            take_a_break: 1,
-            quit_for_good: 3,
-        });
-    });
-
-    it('returns zeros on Supabase error', async () => {
-        mockBuilder.then.mockImplementationOnce(
-            (resolve: (val: unknown) => void) =>
-                Promise.resolve({ data: null, error: { message: 'DB error' } }).then(resolve),
-        );
-        const result = await getPledgesAction();
-        expect(result).toEqual({ reduce_screen_time: 0, take_a_break: 0, quit_for_good: 0 });
     });
 });
 
@@ -371,5 +298,40 @@ describe('reconcileNewsletterAudienceAction', () => {
         mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'admin-1' } } });
         const result = await reconcileNewsletterAudienceAction();
         expect(result).toEqual({ success: true, message: 'Removed 0, added 0.', removed: 0, added: 0 });
+    });
+
+    it('reads only newsletter_subscribers (never the legacy pledges table)', async () => {
+        mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'admin-1' } } });
+        await reconcileNewsletterAudienceAction();
+        expect(mockBuilder.from).toHaveBeenCalledWith('newsletter_subscribers');
+        expect(mockBuilder.from).not.toHaveBeenCalledWith('pledges');
+    });
+
+    it('removes contacts not in newsletter_subscribers and backfills missing ones', async () => {
+        mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'admin-1' } } });
+        mockBuilder.then.mockImplementationOnce(
+            (resolve: (val: unknown) => void) =>
+                Promise.resolve({ data: [{ email: 'Keep@Example.com' }, { email: 'missing@example.com' }], error: null }).then(resolve),
+        );
+        mockResendContactsList.mockResolvedValueOnce({
+            data: { data: [{ id: '1', email: 'keep@example.com' }, { id: '2', email: 'stray@example.com' }], has_more: false },
+            error: null,
+        });
+        const result = await reconcileNewsletterAudienceAction();
+        expect(result).toEqual({ success: true, message: 'Removed 1, added 1.', removed: 1, added: 1 });
+        expect(mockResendContactsRemove).toHaveBeenCalledWith({ audienceId: 'test-audience-id', email: 'stray@example.com' });
+        expect(mockResendContactsCreate).toHaveBeenCalledWith({ audienceId: 'test-audience-id', email: 'missing@example.com', unsubscribed: false });
+    });
+
+    it('fails without touching Resend when the subscriber query errors', async () => {
+        mockGetUser.mockResolvedValueOnce({ data: { user: { id: 'admin-1' } } });
+        mockBuilder.then.mockImplementationOnce(
+            (resolve: (val: unknown) => void) =>
+                Promise.resolve({ data: null, error: { message: 'db down' } }).then(resolve),
+        );
+        const result = await reconcileNewsletterAudienceAction();
+        expect(result.success).toBe(false);
+        expect(mockResendContactsList).not.toHaveBeenCalled();
+        expect(mockResendContactsRemove).not.toHaveBeenCalled();
     });
 });

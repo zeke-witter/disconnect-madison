@@ -1,5 +1,7 @@
 # Plan: Add Vitest + Playwright Testing
 
+> **Historical document.** This was the original plan for adding tests. The pledge flow, `/verify` and Turnstile it describes no longer exist (the pledge system was retired in December 2026, and Turnstile was never actually wired up). For what the tests cover today, see `tests/CLAUDE.md` and `e2e/CLAUDE.md`.
+
 ## Context
 The project has zero test infrastructure. We need automated tests covering server actions (business logic), middleware (auth redirects), and critical user flows (pledge, contact, verification). The project uses Next.js 16, React 19, Supabase, Resend, and Cloudflare Turnstile.
 

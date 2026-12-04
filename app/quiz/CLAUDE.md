@@ -42,8 +42,9 @@ export function getLevel(score: number): ResultLevel {
 
 Each level maps to `{ title, body, links[] }` in `lib/quiz.ts`:
 - `low`: links to `/learn`, `/help-yourself`
-- `medium`: links to `/help-yourself`, `/breathe`, `/pledge`, `/learn`
-- `high`: links to `/breathe`, `/help-yourself`, `/pledge`, `/learn`, `/about`
+- `medium`: links to `/help-yourself`, `/breathe`, `/events`, `/learn`
+- `high`: links to `/breathe`, `/help-yourself`, `/events`, `/learn`, `/about`
+- Every result screen also shows a line inviting people to join the mailing list (`/join`), so `/join` is intentionally not in the `links` arrays (it would render twice).
 
 ## Page Behavior
 

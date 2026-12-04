@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { getPublishedEventsAction, getPublishedEventRegistrationCountsAction } from '@/lib/actions';
 import { createServerAuthClient } from '@/lib/supabase-auth';
 import type { EventRow } from '@/lib/types';
+import NewsletterSignup from '@/app/components/NewsletterSignup';
 
 export const metadata: Metadata = {
     title: 'Events',
@@ -151,9 +152,11 @@ export default async function EventsPage() {
                         ))}
                     </div>
                 )}
-                <p className="text-sm text-(--muted) mt-6">
-                    Want to hear about future events? <Link href="/pledge">Take the pledge</Link> and opt in to our mailing list on the form.
-                </p>
+                <div className="mt-10 rounded-lg border border-(--accent-muted)/30 p-6">
+                    <h2 className="font-display text-3xl mb-2">Hear about future events</h2>
+                    <p className="text-(--muted) mb-4">Join the mailing list and we&apos;ll let you know when something new is on the calendar.</p>
+                    <NewsletterSignup source="events-page" />
+                </div>
             </section>
 
             {past.length > 0 && (

@@ -6,10 +6,6 @@ All files here are served at the root URL path (e.g., `public/favicon.ico` → `
 
 ```
 public/
-  badges/
-    badge-reduce.png         → pledge badge: reduce screen time
-    badge-step-away.png      → pledge badge: step away / take a break
-    badge-quit.png           → pledge badge: quit for good
   brand/
     logos/                   → pre-colored logo SVGs (Primary, Secondary, Wordmark, Icon, Inverted, Monochrome, Favicon), used by Logo.tsx
     elements/                → decorative doodle PNGs (leaf/wave/blob/arch/stones/grass/path/sun/rainbow/landscape/seaweed/misc, each in several color variants), used by Doodle.tsx and app/links/page.tsx
@@ -44,10 +40,6 @@ Current types: `generic`, `neighbors`, `bartrivia`, `mindfulness`, `bookstore`, 
 When a new flyer pair is added:
 1. Add both the color and `-bw` PDF to `public/flyers/`
 2. Add entries to both `colorFlyers` and `bwFlyers` arrays in `app/grow/page.tsx`
-
-## Badges
-
-Referenced in `app/components/BadgeShare.tsx` via the `BADGE_MAP`. If badge images are updated, keep the same filenames or update the map.
 
 ## Sticker Images
 

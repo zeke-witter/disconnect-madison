@@ -1,3 +1,5 @@
+// Render every route per request. Several pages (homepage news, events, the
+// news archive) read Supabase directly and would otherwise be frozen at build.
 export const dynamic = 'force-dynamic';
 
 import type { Metadata } from "next";
@@ -6,7 +8,6 @@ import "./globals.css";
 import AppShell from "./components/AppShell";
 import Footer from "./components/Footer";
 import { baseMetadata } from "@/lib/metadata";
-import { getPledgesAction } from "@/lib/actions";
 
 // Display / Hero — Built Titling (self-hosted OTF, free for commercial use per dafont)
 const builtTitling = localFont({
@@ -47,20 +48,17 @@ const sueEllenFrancisco = localFont({
 
 export const metadata: Metadata = baseMetadata;
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const counts = await getPledgesAction();
-  const totalPledges = counts.reduce_screen_time + counts.take_a_break + counts.quit_for_good;
-
   return (
     <html lang="en">
       <body
         className={`${builtTitling.variable} ${raleway.variable} ${sueEllenFrancisco.variable} antialiased`}
       >
-        <AppShell totalPledges={totalPledges}>
+        <AppShell>
           {children}
         </AppShell>
         <Footer />

@@ -124,7 +124,7 @@ export const results: Record<ResultLevel, { title: string; body: string; links: 
         links: [
             { href: '/help-yourself', label: 'How to help yourself' },
             { href: '/breathe', label: 'Try a breathing exercise' },
-            { href: '/pledge', label: 'Take the pledge' },
+            { href: '/events', label: 'Meet people in person' },
             { href: '/learn', label: 'Read the research' },
         ],
     },
@@ -134,7 +134,7 @@ export const results: Record<ResultLevel, { title: string; body: string; links: 
         links: [
             { href: '/breathe', label: 'Try a breathing exercise' },
             { href: '/help-yourself', label: 'How to help yourself' },
-            { href: '/pledge', label: 'Take the pledge' },
+            { href: '/events', label: 'Meet people in person' },
             { href: '/learn', label: 'Read the research' },
             { href: '/about', label: 'Read our story' },
         ],

@@ -251,7 +251,7 @@ export default function NewsletterComposer({ initialSubscribers }: { initialSubs
             <div className="mt-12 pt-8 border-t border-(--accent-muted)/20">
                 <h2 className="font-display text-2xl mb-4">Manual subscribers</h2>
                 <p className="text-sm text-(--muted) mb-4">
-                    Addresses collected outside the pledge form (e.g. a paper sign-up sheet at an event). These are combined with confirmed, opted-in pledges when syncing the Resend audience.
+                    Add addresses collected offline (e.g. a paper sign-up sheet at an event). Everyone in this list, including sign-ups from the website, is what &ldquo;Sync audience&rdquo; matches the Resend audience to.
                 </p>
                 <div className="flex flex-wrap items-center gap-2 mb-6">
                     <input

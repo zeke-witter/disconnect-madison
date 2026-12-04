@@ -163,7 +163,7 @@ export default function Page() {
                         None of this requires rejecting technology. It requires being selective about when you reach for it and making space for your brain to do its own work.
                     </p>
                     <p>
-                        If you are looking for more practical strategies, the <Link href="/help-yourself">How to Reduce</Link> guide has guidance on reducing screen time and changing habits in a sustainable way. And if you are ready to make a larger change, the <Link href="/pledge">pledge</Link> is a good place to start.
+                        If you are looking for more practical strategies, the <Link href="/help-yourself">How to Reduce</Link> guide has guidance on reducing screen time and changing habits in a sustainable way. And if you are ready to make a larger change, <Link href="/before-you-go">How to Quit</Link> walks through stepping away from each platform, and our <Link href="/events">events</Link> are a good way to meet people doing the same.
                     </p>
                 </div>
             </section>

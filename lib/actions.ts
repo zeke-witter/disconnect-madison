@@ -1,11 +1,11 @@
 'use server';
 
-import { revalidatePath, unstable_noStore as noStore } from 'next/cache';
+import { revalidatePath } from 'next/cache';
 import { Resend } from 'resend';
 import { supabase } from '@/lib/supabase';
 import { createServerAuthClient } from '@/lib/supabase-auth';
 import type { EventRow, EmailDraft, EventRegistration, NewsletterSubscriber } from '@/lib/types';
-import { buildEventAnnouncementEmail, buildRegistrationEmail, buildWaitlistPromotionEmail, buildNewsletterEmail, buildEventRegistrantEmail } from '@/lib/email-templates';
+import { buildEventAnnouncementEmail, buildRegistrationEmail, buildWaitlistPromotionEmail, buildNewsletterEmail, buildEventRegistrantEmail, buildWelcomeEmail } from '@/lib/email-templates';
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -23,170 +23,6 @@ function decodeHtmlEntities(str: string): string {
         .replace(/&nbsp;/g, ' ')
         .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
         .replace(/&#x([0-9a-fA-F]+);/g, (_, code) => String.fromCharCode(parseInt(code, 16)));
-}
-
-/**
- * Server action: submit a new pledge.
- *
- * Validates the honeypot field, Turnstile token, email, and pledge type, then
- * inserts an unconfirmed pledge row and sends a verification email via Resend.
- * Any existing unconfirmed pledge for the same email + action is deleted first
- * so the user can re-submit without hitting a unique constraint. The optional
- * `newsletter_opt_in` field is stored as-is for future use.
- */
-export async function submitPledgeAction(initialState: unknown, formData: FormData) {
-    // Honeypot check — bots fill hidden fields, real users don't
-    const honeypot = formData.get('website') as string;
-    if (honeypot) {
-        return { success: true, message: 'Please check your email to confirm your pledge.' };
-    }
-
-    const pledgeAction = formData.get('pledgeAction[id]') as string;
-    const email = formData.get('email') as string;
-
-    if (!email || !pledgeAction) {
-        return { success: false, message: 'Missing required info.' };
-    }
-
-    const validPledgeActions = ['reduce_screen_time', 'take_a_break', 'quit_for_good'] as const;
-    if (!(validPledgeActions as readonly string[]).includes(pledgeAction)) {
-        return { success: false, message: 'Invalid pledge type.' };
-    }
-
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-        return { success: false, message: 'Please enter a valid email address.' };
-    }
-
-    // Remove any unconfirmed duplicate so the user can re-submit
-    await supabase
-        .from('pledges')
-        .delete()
-        .eq('email', email)
-        .eq('pledge_action', pledgeAction)
-        .eq('confirmed', false);
-
-    const verificationToken = crypto.randomUUID();
-    const newsletterOptIn = formData.get('newsletter_opt_in') === 'true';
-
-    const { error } = await supabase
-        .from('pledges')
-        .insert({ pledge_action: pledgeAction, email, confirmed: false, verification_token: verificationToken, newsletter_opt_in: newsletterOptIn });
-
-    if (error) {
-        console.error('Supabase insert error:', error);
-        if (error.code === '23505') {
-            return { success: false, message: 'You have already confirmed this pledge.' };
-        }
-        return { success: false, message: 'Something went wrong. Please try again.' };
-    }
-
-    // Contact is added to the Resend audience only once the pledge is confirmed
-    // (see verifyPledgeAction) so the newsletter list doesn't fill up with
-    // unconfirmed/unverified addresses.
-
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
-        ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
-    const verifyUrl = `${baseUrl}/verify?token=${verificationToken}`;
-
-    const { error: emailError } = await resend.emails.send({
-        from: 'Disconnect Madison <hello@disconnectmadison.org>',
-        to: email,
-        subject: 'One step left: confirm your pledge',
-        html: buildVerificationEmail(pledgeAction as typeof validPledgeActions[number], verifyUrl),
-        text: `Thanks for pledging to disconnect.\n\nPlease confirm your pledge by clicking the link below:\n\n${verifyUrl}\n\nIf you didn't make this pledge, you can safely ignore this email. Your address will not be used for any other purpose.`,
-    });
-
-    if (emailError) {
-        console.error('Resend error:', emailError);
-    }
-
-    return { success: true, message: 'Please check your email to confirm your pledge.', email };
-}
-
-const PLEDGE_LABELS: Record<string, string> = {
-    reduce_screen_time: 'reduce your screen time',
-    take_a_break: 'step away and deactivate one or more accounts',
-    quit_for_good: 'permanently delete one or more accounts',
-};
-
-function buildVerificationEmail(pledgeAction: string, verifyUrl: string): string {
-    const pledgeLabel = PLEDGE_LABELS[pledgeAction] ?? 'disconnect from social media';
-    return `<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
-<body style="margin:0;padding:0;background:#f0ece3;font-family:Arial,Helvetica,sans-serif;">
-  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0ece3;padding:32px 16px;">
-    <tr><td align="center">
-      <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;padding:40px;max-width:600px;">
-        <tr><td>
-          <p style="font-size:20px;font-weight:bold;color:#1A7268;margin:0 0 24px 0;">Disconnect Madison</p>
-          <h1 style="font-size:26px;color:#1A1A1A;margin:0 0 16px 0;">You pledged to ${pledgeLabel}.</h1>
-          <p style="font-size:16px;color:#445D61;line-height:1.6;margin:0 0 32px 0;">
-            That&rsquo;s a real step. Click the button below to lock in your pledge and make it official.
-            It won&rsquo;t count until you confirm.
-          </p>
-          <table cellpadding="0" cellspacing="0" style="margin:0 auto 32px auto;">
-            <tr><td align="center" bgcolor="#8C3A2B" style="border-radius:6px;">
-              <a href="${verifyUrl}" style="display:inline-block;padding:16px 36px;font-size:18px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:6px;background:#8C3A2B;">
-                Confirm my pledge
-              </a>
-            </td></tr>
-          </table>
-          <p style="font-size:13px;color:#888;margin:0 0 6px 0;">Button not working? Paste this link into your browser:</p>
-          <p style="font-size:12px;color:#888;word-break:break-all;margin:0 0 32px 0;">${verifyUrl}</p>
-          <hr style="border:none;border-top:1px solid #eee;margin:24px 0;">
-          <p style="font-size:12px;color:#bbb;margin:0;line-height:1.5;">
-            If you didn&rsquo;t make this pledge, you can safely ignore this email.
-            Your address will not be used for any other purpose.
-          </p>
-        </td></tr>
-      </table>
-    </td></tr>
-  </table>
-</body>
-</html>`;
-}
-
-/**
- * Server action: resend the verification email for an unconfirmed pledge.
- *
- * Looks up the most recent unconfirmed pledge row for the given email address
- * and resends the verification email. Returns a generic success message whether
- * or not a matching pledge was found (to avoid leaking whether an address is in
- * the database).
- */
-export async function resendVerificationAction(prevState: unknown, formData: FormData) {
-    const email = formData.get('email') as string;
-
-    if (!email) {
-        return { success: false, message: 'Missing email address.' };
-    }
-
-    const { data } = await supabase
-        .from('pledges')
-        .select('verification_token, pledge_action')
-        .eq('email', email)
-        .eq('confirmed', false)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-
-    if (data?.verification_token) {
-        const baseUrl = process.env.NEXT_PUBLIC_BASE_URL
-            ?? (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3000');
-        const verifyUrl = `${baseUrl}/verify?token=${data.verification_token}`;
-
-        await resend.emails.send({
-            from: 'Disconnect Madison <hello@disconnectmadison.org>',
-            to: email,
-            subject: 'One step left: confirm your pledge',
-            html: buildVerificationEmail(data.pledge_action, verifyUrl),
-            text: `Here is your confirmation link:\n\n${verifyUrl}\n\nIf you didn't make this pledge, you can safely ignore this email.`,
-        });
-    }
-
-    return { success: true, message: 'Sent. Check your inbox (and spam folder) for a new confirmation link.' };
 }
 
 /**
@@ -313,7 +149,7 @@ export async function getNewsArticlesAction() {
 /**
  * Server action: submit the contact form.
  *
- * Validates the Turnstile token, required fields, and email format, then sends
+ * Validates required fields, field lengths, and email format, then sends
  * the message to CONTACT_EMAIL via Resend with the sender's address set as
  * reply-to.
  */
@@ -352,156 +188,6 @@ export async function submitContactAction(initialState: unknown, formData: FormD
     }
 
     return { success: true, message: 'Message sent. Thank you for reaching out.' };
-}
-
-/**
- * Server action: record how a pledger heard about the project.
- *
- * Updates the referral_source column on the pledge row matching the given
- * verification token. Silently no-ops on invalid input — this is optional
- * data and should never surface an error to the user.
- */
-export async function submitReferralAction(token: string, source: string, otherText?: string) {
-    const validSources = ['word_of_mouth', 'flyer', 'social_media', 'web_search', 'other'];
-    if (!token || !validSources.includes(source)) return;
-
-    const value = source === 'other' ? (otherText || 'other') : source;
-
-    await supabase
-        .from('pledges')
-        .update({ referral_source: value })
-        .eq('verification_token', token);
-}
-
-/**
- * Server action: confirm a pledge via the emailed verification token.
- *
- * Marks the matching unconfirmed pledge row as confirmed. Returns an error if
- * the token is empty, already used, or not found.
- *
- * In non-production environments the following dummy tokens bypass Supabase so
- * you can preview both UI states without going through the full email flow:
- *   /verify?token=dev-reduce   → success (reduce_screen_time)
- *   /verify?token=dev-break    → success (take_a_break)
- *   /verify?token=dev-quit     → success (quit_for_good)
- *   /verify?token=dev-fail     → failure
- */
-export async function verifyPledgeAction(token: string) {
-    if (!token) {
-        return { success: false, message: 'Invalid verification link.' };
-    }
-
-    if (process.env.VERCEL_ENV !== 'production') {
-        const devTokens: Record<string, { success: true; message: string; pledgeAction: string } | { success: false; message: string }> = {
-            'dev-reduce': { success: true, message: 'Your pledge has been confirmed. Thank you for disconnecting!', pledgeAction: 'reduce_screen_time' },
-            'dev-break': { success: true, message: 'Your pledge has been confirmed. Thank you for disconnecting!', pledgeAction: 'take_a_break' },
-            'dev-quit': { success: true, message: 'Your pledge has been confirmed. Thank you for disconnecting!', pledgeAction: 'quit_for_good' },
-            'dev-fail': { success: false, message: 'This link is invalid or your pledge has already been confirmed.' },
-        };
-        if (token in devTokens) return devTokens[token];
-    }
-
-    const { data, error } = await supabase
-        .from('pledges')
-        .update({ confirmed: true })
-        .eq('verification_token', token)
-        .eq('confirmed', false)
-        .select();
-
-    if (error) {
-        console.error('Supabase update error:', error);
-        return { success: false, message: 'Something went wrong. Please try again.' };
-    }
-
-    if (!data || data.length === 0) {
-        return { success: false, message: 'This link is invalid or your pledge has already been confirmed.' };
-    }
-
-    const confirmed = data[0] as { pledge_action: string; email: string; newsletter_opt_in: boolean };
-
-    if (confirmed.newsletter_opt_in && process.env.RESEND_AUDIENCE_ID) {
-        try {
-            await resend.contacts.create({
-                audienceId: process.env.RESEND_AUDIENCE_ID,
-                email: confirmed.email,
-                unsubscribed: false,
-            });
-        } catch (err) {
-            console.warn('Failed to add contact to Resend audience (non-fatal):', err);
-        }
-    }
-
-    return { success: true, message: 'Your pledge has been confirmed. Thank you for disconnecting!', pledgeAction: confirmed.pledge_action };
-}
-
-/**
- * Server action: fetch confirmed pledge counts grouped by pledge type.
- *
- * Returns `{ reduce_screen_time, take_a_break, quit_for_good }` with all
- * counts set to zero on any Supabase error.
- */
-export async function getPledgesAction() {
-    noStore();
-    const { data, error } = await supabase
-        .from('pledges')
-        .select('pledge_action')
-        .eq('confirmed', true);
-
-    if (error) {
-        console.error('getPledgesAction error:', error);
-        return { reduce_screen_time: 0, take_a_break: 0, quit_for_good: 0 };
-    }
-
-    console.log('getPledgesAction: confirmed pledge rows returned:', data.length);
-
-    const counts = { reduce_screen_time: 0, take_a_break: 0, quit_for_good: 0 };
-    for (const row of data) {
-        if (row.pledge_action === 'reduce_screen_time') counts.reduce_screen_time++;
-        if (row.pledge_action === 'take_a_break') counts.take_a_break++;
-        if (row.pledge_action === 'quit_for_good') counts.quit_for_good++;
-    }
-
-    return counts;
-}
-
-/**
- * Dev/staging only: fetch all pledge rows for the /dev management page.
- * Returns an empty array in production.
- */
-export async function getAllPledgesAction() {
-
-    const { data, error } = await supabase
-        .from('pledges')
-        .select('id, email, pledge_action, confirmed, created_at')
-        .order('created_at', { ascending: false });
-
-    if (error) {
-        console.error('getAllPledgesAction error:', error);
-        return [];
-    }
-
-    return data;
-}
-
-/**
- * Dev/staging only: delete a single pledge row by id.
- * No-ops in production.
- */
-export async function deletePledgeAction(formData: FormData) {
-    if (process.env.VERCEL_ENV) return;
-    const id = formData.get('id') as string;
-    await supabase.from('pledges').delete().eq('id', id);
-    revalidatePath('/dev');
-}
-
-/**
- * Dev/staging only: delete all pledge rows.
- * No-ops in production.
- */
-export async function deleteAllPledgesAction() {
-    if (process.env.VERCEL_ENV) return;
-    await supabase.from('pledges').delete().in('confirmed', [true, false]);
-    revalidatePath('/dev');
 }
 
 /**
@@ -945,8 +631,8 @@ export async function sendTestEmailAction(formData: FormData) {
 
 /**
  * Admin: add a manually-collected email address (e.g. an in-person/paper
- * sign-up sheet) to the newsletter list. Distinct from pledges, which come
- * through the pledge form and its own confirmation flow.
+ * sign-up sheet) to the newsletter list. Self-serve sign-ups go through
+ * subscribeToNewsletterAction instead.
  */
 export async function addNewsletterSubscriberAction(formData: FormData) {
     const authClient = await createServerAuthClient();
@@ -992,6 +678,73 @@ export async function addNewsletterSubscriberAction(formData: FormData) {
 }
 
 /**
+ * Public: single opt-in newsletter sign-up (the /join page and any embedded
+ * NewsletterSignup form). Bot protection is a honeypot field plus email
+ * validation. `source` is a short slug naming the
+ * form the sign-up came from (e.g. "join-page"), stored for reporting.
+ * A new address is added to the Resend audience and sent a welcome email
+ * (both non-fatal). An address that's already on the list gets the same
+ * success response and nothing else, so the form never reveals who is
+ * subscribed.
+ */
+export async function subscribeToNewsletterAction(prevState: unknown, formData: FormData) {
+    // Honeypot check: bots fill hidden fields, real users don't
+    if (formData.get('website')) {
+        return { success: true, message: "You're on the list." };
+    }
+
+    const email = (formData.get('email') as string | null)?.trim().toLowerCase();
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return { success: false, message: 'Please enter a valid email address.' };
+    }
+
+    const rawSource = (formData.get('source') as string | null) ?? '';
+    const source = /^[a-z0-9-]{1,40}$/.test(rawSource) ? rawSource : 'website';
+
+    const { error } = await supabase
+        .from('newsletter_subscribers')
+        .insert({ email, source });
+
+    if (error && error.code !== '23505') {
+        console.error('subscribeToNewsletterAction error:', error);
+        return { success: false, message: 'Something went wrong. Please try again.' };
+    }
+
+    // Everything below runs only for a brand-new address, so re-submitting an
+    // existing one can't be used to send it repeated welcome emails.
+    if (!error) {
+        if (process.env.RESEND_AUDIENCE_ID) {
+            try {
+                await resend.contacts.create({
+                    audienceId: process.env.RESEND_AUDIENCE_ID,
+                    email,
+                    unsubscribed: false,
+                });
+            } catch (err) {
+                console.warn('Failed to add contact to Resend audience (non-fatal):', err);
+            }
+        }
+
+        try {
+            const { subject, html, text } = buildWelcomeEmail();
+            const { error: sendError } = await resend.emails.send({
+                from: 'Disconnect Madison <hello@disconnectmadison.org>',
+                to: email,
+                ...(process.env.CONTACT_EMAIL ? { replyTo: process.env.CONTACT_EMAIL } : {}),
+                subject,
+                html,
+                text,
+            });
+            if (sendError) console.warn('Welcome email failed (non-fatal):', sendError);
+        } catch (err) {
+            console.warn('Welcome email failed (non-fatal):', err);
+        }
+    }
+
+    return { success: true, message: "You're on the list." };
+}
+
+/**
  * Admin: list all manually-added newsletter subscribers, newest first.
  */
 export async function getNewsletterSubscribersAction(): Promise<NewsletterSubscriber[]> {
@@ -1013,10 +766,11 @@ export async function getNewsletterSubscribersAction(): Promise<NewsletterSubscr
 }
 
 /**
- * Admin: reconcile the Resend audience against the two sources of truth
- * (confirmed + opted-in pledges, and manually-added newsletter_subscribers).
- * Removes contacts in neither source (e.g. leftover unconfirmed pledges from
- * before contacts were only added on confirmation) and backfills any missing.
+ * Admin: reconcile the Resend audience against `newsletter_subscribers`, the
+ * single source of truth for the mailing list. Removes Resend contacts that
+ * aren't in the table and backfills any that are missing. (Opted-in pledgers
+ * were copied into newsletter_subscribers with source 'pledge' when the
+ * pledge system was retired; the legacy `pledges` table is no longer read.)
  */
 export async function reconcileNewsletterAudienceAction() {
     const authClient = await createServerAuthClient();
@@ -1027,20 +781,18 @@ export async function reconcileNewsletterAudienceAction() {
     if (!audienceId) return { success: false, message: 'RESEND_AUDIENCE_ID is not configured.' };
 
     try {
-        const [{ data: pledgeRows, error: pledgeError }, { data: subscriberRows, error: subscriberError }] = await Promise.all([
-            supabase.from('pledges').select('email').eq('confirmed', true).eq('newsletter_opt_in', true),
-            supabase.from('newsletter_subscribers').select('email'),
-        ]);
+        const { data: subscriberRows, error: subscriberError } = await supabase
+            .from('newsletter_subscribers')
+            .select('email');
 
-        if (pledgeError || subscriberError) {
-            console.error('reconcileNewsletterAudienceAction fetch error:', pledgeError ?? subscriberError);
-            return { success: false, message: 'Failed to load subscriber sources.' };
+        if (subscriberError) {
+            console.error('reconcileNewsletterAudienceAction fetch error:', subscriberError);
+            return { success: false, message: 'Failed to load subscribers.' };
         }
 
-        const desired = new Set([
-            ...(pledgeRows ?? []).map(r => (r.email as string).toLowerCase()),
-            ...(subscriberRows ?? []).map(r => (r.email as string).toLowerCase()),
-        ]);
+        const desired = new Set(
+            (subscriberRows ?? []).map(r => (r.email as string).toLowerCase()),
+        );
 
         const currentEmails = new Set<string>();
         let after: string | undefined;

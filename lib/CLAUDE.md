@@ -6,24 +6,12 @@
 
 All server actions. Top of file has `'use server'`. Direct imports from this file are safe from any component (server or client).
 
-**Pledge flow:**
-- `submitPledgeAction(initialState, formData)` — validates honeypot + Turnstile token + email + pledge type, inserts unconfirmed pledge row, sends verification email via Resend. Returns `{ success, message, email? }`.
-- `resendVerificationAction(prevState, formData)` — resends verification email for an unconfirmed pledge. Always returns success (avoids leaking whether an email is in the DB).
-- `verifyPledgeAction(token: string)` — marks pledge as confirmed. Dev tokens (`dev-reduce`, `dev-break`, `dev-quit`, `dev-fail`) bypass Supabase when not in production. Returns `{ success, message, pledgeAction? }`.
-- `submitReferralAction(token, source, otherText?)` — updates `referral_source` on confirmed pledge. Silent no-op on bad input.
-
-**Pledge reads:**
-- `getPledgesAction()` — returns `{ reduce_screen_time, take_a_break, quit_for_good }` counts of confirmed pledges. Uses `noStore()` for live data.
-- `getAllPledgesAction()` — all pledge rows (dev/staging management page).
-
 **News articles:**
 - `addNewsArticleAction(initialState, formData)` — admin only, fetches og:title + og:image from URL, inserts into `news_articles`, submits to Wayback Machine (non-blocking). Returns `{ success, message, needsManual?, url?, title? }`.
 - `getNewsArticlesAction()` — returns 10 most recent articles.
 - `getAllNewsArticlesAction()` — returns all articles with `archived_url`.
 
 **Dev-only (no-op in production via `process.env.VERCEL_ENV` check):**
-- `deletePledgeAction(formData)` — delete single pledge by id
-- `deleteAllPledgesAction()` — delete all pledges
 - `deleteNewsArticleAction(formData)` — delete single article
 - `deleteAllNewsArticlesAction()` — delete all articles
 
@@ -45,7 +33,7 @@ All server actions. Top of file has `'use server'`. Direct imports from this fil
 - `sendEventRegistrantEmailAction(prevState, formData)` — admin only, sends a one-off message (e.g. a cancellation notice) to every active registrant of a single event, individually via `resend.emails.send` (not a Resend broadcast, since registrants aren't necessarily in the newsletter audience). Always bcc's `zeke@disconnectmadison.org` a copy of each send. Uses `buildEventRegistrantEmail()`, which has no unsubscribe link since registrants didn't opt into marketing. UI: the "Message registrants" button in `app/events/add/EventsManager.tsx`.
 - `getAllEventRegistrationsAction()` / `deleteEventRegistrationAction(formData)` / `deleteAllEventRegistrationsAction()` — dev/staging management, used on `/dev`'s Event Registrations section
 
-**Event email drafts (announcements to the full newsletter/pledge list):**
+**Event email drafts (announcements to the full newsletter list):**
 - `getEmailDraftsAction()` — admin only, all drafts newest first
 - `updateEmailDraftAction(formData)` — admin only, saves edits (subject, preview text, markdown body, CTA text/URL) to a draft and re-renders `body_html` via `buildNewsletterEmail()`. Editing UI: `app/events/email/DraftEditor.tsx`, reached via "Edit"/"View" on `/events/email`.
 - `sendEventDraftTestAction(formData)` — admin only, sends a test of a draft's current (possibly unsaved) content to one address, mirrors `sendNewsletterTestAction`
@@ -55,9 +43,10 @@ All server actions. Top of file has `'use server'`. Direct imports from this fil
 - Draft rows live in the `email_drafts` table: `id, subject, preview_text, body_markdown, cta_text, cta_url, body_html, event_id, event_title, status ('draft'|'sent'), created_at, sent_at`. See `supabase/email_drafts_editable_fields.sql`.
 
 **Newsletter (non-event broadcasts):**
+- `subscribeToNewsletterAction(prevState, formData)` — **public**, single opt-in sign-up used by `NewsletterSignup` (`/join`, `/events`, `/grow`). Bot protection: honeypot field `website` (fake success) + email validation. Lowercases the email; `source` must match `^[a-z0-9-]{1,40}$` or falls back to `'website'`. On a new insert it adds the contact to the Resend audience and sends one welcome email (`buildWelcomeEmail()`, reply-to `CONTACT_EMAIL`); both are non-fatal. A duplicate (`23505`) returns the same success and does nothing else, so the form never reveals who is subscribed and can't be used to resend the welcome email. Returns `{ success, message }`.
 - `addNewsletterSubscriberAction(formData)` — admin only, adds a manually-collected address (e.g. a paper sign-up sheet) to the `newsletter_subscribers` table and the Resend audience
 - `getNewsletterSubscribersAction()` — admin only, lists all manual subscribers
-- `reconcileNewsletterAudienceAction()` — admin only, syncs the Resend audience against the union of confirmed+opted-in pledges and `newsletter_subscribers`; removes contacts in neither source, backfills missing ones
+- `reconcileNewsletterAudienceAction()` — admin only, syncs the Resend audience to `newsletter_subscribers` (the single source of truth): removes Resend contacts not in the table, backfills missing ones. The legacy `pledges` table is never read; opted-in pledgers were copied into `newsletter_subscribers` with `source = 'pledge'` when the pledge system was retired.
 - `sendNewsletterTestAction(formData)` / `sendNewsletterBroadcastAction(formData)` — build via `buildNewsletterEmail()` and send a single test or broadcast to the full list, same shape as the event-email test/send actions above
 
 ---
@@ -147,7 +136,7 @@ import { questions, getLevel, results } from '@/lib/quiz';
 | `RESEND_AUDIENCE_ID` | Server | `lib/actions.ts` | Newsletter audience |
 | `TEST_EMAIL` | Server | `lib/actions.ts` | Optional default address for test-email actions; falls back to `zeke@disconnectmadison.org` |
 | `CONTACT_EMAIL` | Server | `lib/actions.ts` | Where contact form goes |
-| `NEXT_PUBLIC_BASE_URL` | Both | `lib/actions.ts` | Used to build verify URLs. `http://localhost:3000` locally |
+| `NEXT_PUBLIC_BASE_URL` | Both | `lib/actions.ts` | Base for absolute links in event emails. `http://localhost:3000` locally |
 | `VERCEL_URL` | Server | `lib/actions.ts` | Auto-set by Vercel; fallback for base URL |
 | `VERCEL_ENV` | Server | `lib/actions.ts` | `'production'` in prod; used to gate dev-only actions |
 
@@ -164,12 +153,9 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 
 All emails sent as raw HTML strings (not React Email). From address: `Disconnect Madison <hello@disconnectmadison.org>`.
 
-Template builder functions return `string`. Example:
-```typescript
-function buildVerificationEmail(pledgeAction: string, verifyUrl: string): string {
-    return `<!DOCTYPE html>...${verifyUrl}...`;
-}
-```
+Template builders live in `lib/email-templates.ts` and return `{ subject, html, text }` (newer, on-brand ones) or an HTML string (older event templates).
+
+`buildWelcomeEmail()` is the mailing-list welcome email. It wraps `buildNewsletterEmail` with `includeUnsubscribe: false`, because it goes out through `resend.emails.send`, where Resend never fills in `{{{RESEND_UNSUBSCRIBE_URL}}}`; the copy invites a reply to be removed instead.
 
 `lib/email-templates.ts` also has `buildNewsletterEmail({ subject, previewText, bodyMarkdown, ctaText?, ctaUrl? })` for one-off newsletter broadcasts (not tied to an event). `bodyMarkdown` is parsed with the same `marked` convention as event descriptions (headings, bold/italic, links, lists), then styled with inline brand colors since email clients ignore `<style>` blocks and external CSS (see `styleMarkdownHtml()`). It shares a `renderEmailShell()` helper with the current brand tokens (forest/lime/cream from `BRAND.md`, not the older colors baked into the event/verification templates). Include Resend's `{{{unsubscribe}}}` placeholder in the footer (handled by the shell).
 

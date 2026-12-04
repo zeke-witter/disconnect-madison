@@ -89,7 +89,7 @@ body {
 }
 
 main {
-  a:not(#pledge-button, #button-back-home, #paypal-donate-button, #portfolio-link) {
+  a:not(#join-button, #button-back-home, #paypal-donate-button, #portfolio-link) {
     color: var(--accent);
     text-decoration: underline;
 

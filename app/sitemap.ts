@@ -7,7 +7,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   return [
     // Core CTAs
     { url: baseUrl,                                  lastModified: new Date('2026-06-03'), changeFrequency: 'weekly',  priority: 1.0 },
-    { url: `${baseUrl}/pledge`,                      lastModified: new Date('2026-07-19'), changeFrequency: 'monthly', priority: 0.9 },
+    { url: `${baseUrl}/join`,                        lastModified: new Date('2026-12-04'), changeFrequency: 'monthly', priority: 0.9 },
     { url: `${baseUrl}/quiz`,                        lastModified: new Date('2026-07-19'), changeFrequency: 'monthly', priority: 0.9 },
     { url: `${baseUrl}/donate`,                      lastModified: new Date('2026-04-27'), changeFrequency: 'monthly', priority: 0.8 },
 
