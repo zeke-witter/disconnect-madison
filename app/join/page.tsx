@@ -16,7 +16,7 @@ export default function Page() {
                 <p className="text-(--muted) mb-10">Stay connected to what&apos;s happening offline in Madison</p>
 
                 <p className="mb-6">
-                    We send occasional emails about local events, major announcements, and ways to get involved. No daily digests, no algorithm, nothing you have to scroll.
+                    We send occasional emails about local events that align with our mission, major announcements, and ways to get involved. No daily digests, no advertising, and no spam.
                 </p>
 
                 <NewsletterSignup source="join-page" />
@@ -29,13 +29,13 @@ export default function Page() {
             <aside className="lg:w-80 lg:mt-24 space-y-8 text-sm" aria-label="Other ways to get involved">
                 <div>
                     <h2 className="font-bold text-lg mb-3 text-(--muted)">Come to an event</h2>
-                    <p className="text-(--muted)">Meet people in person who are making the same change.</p>
+                    <p className="text-(--muted)">Meet people in person who are making similar lifestyle changes or have shared values.</p>
                     <p><Link href="/events">See upcoming events →</Link></p>
                 </div>
 
                 <div>
                     <h2 className="font-bold text-lg mb-3 text-(--muted)">Support the project</h2>
-                    <p className="text-(--muted)">Disconnect Madison is a volunteer-run 501(c)(3). Donations pay for flyers, events, and hosting.</p>
+                    <p className="text-(--muted)">Disconnect Madison is a volunteer-run 501(c)(3). Donations pay for maintaining the website, events, supplies and merch, and getting the word out.</p>
                     <p><Link href="/donate">Make a donation →</Link></p>
                 </div>
 

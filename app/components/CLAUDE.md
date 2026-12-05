@@ -11,7 +11,7 @@ All components here are shared across multiple pages. Page-specific components (
 - Nav model is a `GROUPS` array (`learn`, `act`, `events`, `about`), each with an icon (`GroupIcon`) and a flat list of sub-links; edit `GROUPS` to add/move routes rather than hand-editing markup.
 - Desktop (`lg:` and up): a collapsible left sidebar (`aside`), togglable between a full 64-wide nav and a 16-wide icon-only "rail" (`renderRailNav()` vs `renderFullNav()`), state held in local `rail` state.
 - Mobile (below `lg:`): a hamburger button opens a full-screen drawer (`fixed inset-0 z-50`) with the same `GROUPS` data.
-- Top bar shows the `inverted` `Logo` variant, a Donate ghost button, and the primary "Join Our Mailing List" CTA (just "Join" below `sm:`), linking to `/join`.
+- Top bar shows the `inverted` `Logo` variant, a "Join Us" ghost button (`/join`), then the filled primary "Donate" CTA (`/donate`), so Donate stands out most.
 - **When adding a route to the nav**, add it to `GROUPS` (both the rail icon set via `GroupIcon` if it's a new top-level group, and the `items` array if it's a sub-link).
 
 **`Footer.tsx`** — Server Component
@@ -22,7 +22,7 @@ All components here are shared across multiple pages. Page-specific components (
 ### Homepage Sections
 
 **`Hero.tsx`** — Server Component
-- Homepage hero: headline, 2 body paragraphs, JOIN OUR MAILING LIST (`/join`) + TAKE THE QUIZ CTA buttons, nonprofit disclaimer
+- Homepage hero: headline, 2 body paragraphs, JOIN US (`/join`) + TAKE THE QUIZ CTA buttons, nonprofit disclaimer
 - The `#join-button` id is used in `globals.css` to exclude it from the default link styling.
 
 **`NewsCarousel.tsx`** — Server Component

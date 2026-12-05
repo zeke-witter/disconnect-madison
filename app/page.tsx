@@ -57,7 +57,7 @@ export default function Home() {
 
         {/* Top */}
         <Doodle src="misc_06.png" className="bottom-40 right-4        w-20  rotate-[-18deg]" />
-        <Doodle src="arch_black.png" className="bottom-36 right-[6rem]        w-13  rotate-[6deg]" />
+        <Doodle src="arch_02.png" className="bottom-36 right-[6rem]        w-13  rotate-[6deg]" />
 
       </div>
 

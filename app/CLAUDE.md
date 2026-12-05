@@ -124,7 +124,7 @@ Links with `target="_blank"` and `href` starting with `http` (not `disconnectmad
 | `/breathe` | Server (mixed) | Breathing + grounding exercises, client subcomponents |
 | `/contact` | Client | Contact form |
 | `/dev` | Client | Dev/staging article and event-registration manager, auth-gated |
-| `/donate` | Client | Give Lively widget + PayPal |
+| `/donate` | Client | Give Lively widget (restyled with brand font/colors via `giveLivelyTheme.ts`, which injects a style into its shadow root) + PayPal |
 | `/events` | Server | Public event list (upcoming/past), embedded `NewsletterSignup` (`events-page`) |
 | `/events/[slug]` | Server (mixed) | Public event detail; `EventRegistration` (client) renders top/bottom Register buttons + a modal `RegisterForm` when registration is required |
 | `/events/add` | Server (mixed) | Admin event editor (`EventsManager`, client), auth-gated |

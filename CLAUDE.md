@@ -6,7 +6,7 @@ Disconnect Society is a grassroots community project based in Madison, WI that e
 ## The Website (disconnectsociety.org)
 The site is a Next.js application built and maintained by the founder. It does not use cookies or track visitors. Key pages:
 
-- **/** — Landing page with mission summary, "Join our mailing list" + "Take the quiz" CTAs, and curated news links about social media harms, the ongoing addiction trial, data center environmental impacts, etc.
+- **/** — Landing page with mission summary, "Join us" (mailing list) + "Take the quiz" CTAs, and curated news links about social media harms, the ongoing addiction trial, data center environmental impacts, etc.
 - **/learn** — Summary of research findings on how algorithm-driven social media affects mental health: depression/anxiety, sleep disruption, attention/focus, loneliness, body image, polarization/outrage, and environmental costs of data centers. Ends with a section on what improves when people step away.
 - **/learn/kids** — Research specifically on how social media and screen time affect children and adolescents. A key concern of the project.
 - **/learn/dependency** — Deep dive on device dependency: cognitive offloading, the Google Effect, GPS and spatial memory, phone presence effects, and AI.

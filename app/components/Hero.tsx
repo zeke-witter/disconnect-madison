@@ -14,7 +14,7 @@ export default function Hero() {
         <p>This is a growing community of people choosing to step back and reconnect with the world around us. Whether you want to reduce your screen time, take a break from social media, or quit for good, you don&apos;t have to do it alone.</p>
       </div>
       <div className="flex flex-col sm:flex-row gap-3 w-full max-w-2xl justify-center">
-        <a href="/join" id="join-button" className="font-display text-3xl sm:text-4xl font-bold px-6 py-4 border-3 border-(--accent) text-(--on-cta) rounded-md bg-cta hover:bg-cta-hover flex-1 text-center">JOIN OUR MAILING LIST</a>
+        <a href="/join" id="join-button" className="font-display text-3xl sm:text-4xl font-bold px-6 py-4 border-3 border-(--accent) text-(--on-cta) rounded-md bg-cta hover:bg-cta-hover flex-1 text-center">JOIN US</a>
         <a href="/quiz" className="font-display text-3xl sm:text-4xl font-bold px-6 py-4 border-3 border-(--accent) text-(--accent) rounded-md hover:bg-(--accent)/10 transition-colors flex-1 text-center">TAKE THE QUIZ</a>
       </div>
       <div className="flex justify-center w-full max-w-5xl pb-8">

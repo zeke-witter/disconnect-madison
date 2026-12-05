@@ -26,7 +26,7 @@ test.describe('Page navigation', () => {
 
     test('top bar CTA goes to /join', async ({ page }) => {
         await page.goto('/');
-        await page.locator('header').getByRole('link', { name: /join our mailing list/i }).click();
+        await page.locator('header').getByRole('link', { name: /^join us$/i }).click();
         await expect(page).toHaveURL('/join');
     });
 

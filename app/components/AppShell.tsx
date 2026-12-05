@@ -181,8 +181,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                         </Link>
                     </div>
                     <div className="flex items-center gap-2 sm:gap-3 font-display text-lg sm:text-xl">
-                        <Link href="/donate" className="border border-lime/70 text-lime px-3 sm:px-4 py-1.5 rounded-sm hover:border-lime hover:bg-lime/10 transition-colors">Donate</Link>
-                        <Link href="/join" className="bg-cta text-on-cta hover:bg-cta-hover px-3 sm:px-4 py-1.5 rounded-sm transition-colors">Join<span className="hidden sm:inline"> Our Mailing List</span></Link>
+                        <Link href="/join" className="border border-lime/70 text-lime px-3 sm:px-4 py-1.5 rounded-sm hover:border-lime hover:bg-lime/10 transition-colors">Join Us</Link>
+                        <Link href="/donate" className="bg-cta text-on-cta hover:bg-cta-hover px-3 sm:px-4 py-1.5 rounded-sm transition-colors">Donate</Link>
                     </div>
                 </nav>
             </header>
